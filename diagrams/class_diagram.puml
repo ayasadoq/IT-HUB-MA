@@ -1,0 +1,245 @@
+@startuml Diagramme_Classes_IT_Hub_Marocain
+
+' Configuration
+skinparam classAttributeIconSize 0
+skinparam backgroundColor #F8F8F8
+skinparam class {
+    BackgroundColor #FFFFFF
+    BorderColor #FF6A00
+    ArrowColor #B026FF
+}
+
+title Diagramme de Classes - IT Hub Marocain
+
+' ==================== CLASSES PRINCIPALES ====================
+
+class Event {
+    - id: int
+    - title: string
+    - description: text
+    - event_date: datetime
+    - location: string
+    - category_id: int
+    - image_url: string
+    - price: decimal
+    - max_capacity: int
+    - created_at: timestamp
+    --
+    + __construct()
+    + create(): bool
+    + update(): bool
+    + delete(): bool
+    + getById(id: int): Event
+    + getAll(): Event[]
+    + getUpcoming(): Event[]
+    + getByCategory(categoryId: int): Event[]
+    + search(query: string): Event[]
+    + getRemainingCapacity(): int
+    + isFull(): bool
+    + isPast(): bool
+}
+
+class Category {
+    - id: int
+    - name: string
+    - color_hex: string
+    - created_at: timestamp
+    --
+    + __construct()
+    + create(): bool
+    + update(): bool
+    + delete(): bool
+    + getById(id: int): Category
+    + getAll(): Category[]
+    + getEventCount(): int
+}
+
+class Registration {
+    - id: int
+    - event_id: int
+    - user_id: int
+    - full_name: string
+    - email: string
+    - ticket_code: string
+    - registered_at: timestamp
+    --
+    + __construct()
+    + create(): bool
+    + delete(): bool
+    + getById(id: int): Registration
+    + getByTicketCode(code: string): Registration
+    + getByEvent(eventId: int): Registration[]
+    + getByUser(userId: int): Registration[]
+    + generateTicketCode(): string
+    + sendConfirmationEmail(): bool
+}
+
+class User {
+    - id: int
+    - email: string
+    - password_hash: string
+    - full_name: string
+    - created_at: timestamp
+    --
+    + __construct()
+    + register(email: string, password: string, name: string): bool
+    + login(email: string, password: string): bool
+    + logout(): void
+    + updateProfile(data: array): bool
+    + changePassword(oldPass: string, newPass: string): bool
+    + getRegistrations(): Registration[]
+    + getFavorites(): Event[]
+    + getStatistics(): array
+    + isLoggedIn(): bool
+}
+
+class Admin {
+    - id: int
+    - username: string
+    - password_hash: string
+    - created_at: timestamp
+    --
+    + __construct()
+    + login(username: string, password: string): bool
+    + logout(): void
+    + getAnalytics(): array
+    + exportRegistrations(eventId: int): string
+    + manageUsers(): bool
+    + isAuthorized(): bool
+}
+
+class Favorite {
+    - id: int
+    - user_id: int
+    - event_id: int
+    - created_at: timestamp
+    --
+    + __construct()
+    + add(userId: int, eventId: int): bool
+    + remove(userId: int, eventId: int): bool
+    + exists(userId: int, eventId: int): bool
+    + getByUser(userId: int): Favorite[]
+}
+
+class Ticket {
+    - registration: Registration
+    - event: Event
+    - qr_code: string
+    --
+    + __construct(registration: Registration)
+    + generate(): bool
+    + generateQRCode(): string
+    + download(): file
+    + validate(): bool
+    + getDetails(): array
+}
+
+' ==================== CLASSES UTILITAIRES ====================
+
+class Database {
+    - {static} instance: Database
+    - connection: PDO
+    --
+    + {static} getInstance(): Database
+    + getConnection(): PDO
+    + query(sql: string, params: array): array
+    + execute(sql: string, params: array): bool
+    + lastInsertId(): int
+}
+
+class Session {
+    --
+    + {static} start(): void
+    + {static} destroy(): void
+    + {static} set(key: string, value: mixed): void
+    + {static} get(key: string): mixed
+    + {static} has(key: string): bool
+    + {static} remove(key: string): void
+    + {static} isUserLoggedIn(): bool
+    + {static} isAdminLoggedIn(): bool
+}
+
+class Validator {
+    --
+    + {static} validateEmail(email: string): bool
+    + {static} validatePassword(password: string): bool
+    + {static} sanitizeInput(input: string): string
+    + {static} validateDate(date: string): bool
+    + {static} validatePrice(price: decimal): bool
+}
+
+class Mailer {
+    - smtp_host: string
+    - smtp_port: int
+    - smtp_user: string
+    - smtp_pass: string
+    --
+    + __construct()
+    + sendRegistrationConfirmation(registration: Registration): bool
+    + sendEventReminder(registration: Registration): bool
+    + sendPasswordReset(user: User, token: string): bool
+}
+
+' ==================== RELATIONS ====================
+
+' Associations
+Event "1" -- "0..*" Registration : has >
+Event "1" -- "0..*" Favorite : has >
+Event "*" -- "1" Category : belongs to >
+User "1" -- "0..*" Registration : makes >
+User "1" -- "0..*" Favorite : has >
+Registration "1" -- "1" Ticket : generates >
+
+' Dépendances
+Event ..> Database : uses
+Category ..> Database : uses
+Registration ..> Database : uses
+User ..> Database : uses
+Admin ..> Database : uses
+Favorite ..> Database : uses
+
+User ..> Session : uses
+Admin ..> Session : uses
+Registration ..> Validator : uses
+User ..> Validator : uses
+Registration ..> Mailer : uses
+
+Ticket ..> Event : uses
+Ticket ..> Registration : uses
+
+' Héritage
+User <|-- Admin : extends
+
+' ==================== NOTES ====================
+
+note right of Event
+  Classe centrale représentant
+  un événement technologique
+  avec toutes ses propriétés
+end note
+
+note right of Registration
+  Gère les inscriptions avec
+  génération automatique de
+  code ticket unique
+end note
+
+note right of Database
+  Singleton pour gérer
+  la connexion PDO
+  de manière centralisée
+end note
+
+note bottom of Ticket
+  Génère des tickets PDF
+  avec QR code pour
+  validation à l'entrée
+end note
+
+note left of Session
+  Gestion centralisée
+  des sessions PHP pour
+  l'authentification
+end note
+
+@enduml

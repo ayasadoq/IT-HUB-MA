@@ -1,0 +1,141 @@
+@startuml Diagramme_Cas_Utilisation_IT_Hub_Marocain
+
+' Configuration
+skinparam actorStyle awesome
+skinparam packageStyle rectangle
+skinparam backgroundColor #F8F8F8
+skinparam actorBorderColor #FF6A00
+skinparam usecaseBorderColor #B026FF
+
+title Diagramme de Cas d'Utilisation - IT Hub Marocain
+
+' Acteurs
+actor "Visiteur" as Visitor
+actor "Utilisateur\nInscrit" as User
+actor "Administrateur" as Admin
+actor "Système de\nPaiement" as Payment
+
+' Héritage
+Visitor <|-- User
+User <|-- Admin
+
+' Package Navigation publique
+package "Navigation Publique" {
+    usecase "Consulter page d'accueil" as UC1
+    usecase "Parcourir événements" as UC2
+    usecase "Rechercher événements" as UC3
+    usecase "Filtrer par catégorie" as UC4
+    usecase "Voir détails événement" as UC5
+    usecase "Consulter page À propos" as UC6
+    usecase "Changer langue (FR/EN)" as UC7
+    usecase "Changer thème (clair/sombre)" as UC8
+}
+
+' Package Authentification
+package "Authentification" {
+    usecase "S'inscrire" as UC10
+    usecase "Se connecter" as UC11
+    usecase "Se déconnecter" as UC12
+    usecase "Réinitialiser mot de passe" as UC13
+}
+
+' Package Gestion utilisateur
+package "Gestion Utilisateur" {
+    usecase "Accéder au dashboard" as UC20
+    usecase "Consulter profil" as UC21
+    usecase "Modifier profil" as UC22
+    usecase "S'inscrire à un événement" as UC23
+    usecase "Voir mes inscriptions" as UC24
+    usecase "Télécharger ticket" as UC25
+    usecase "Ajouter aux favoris" as UC26
+    usecase "Retirer des favoris" as UC27
+    usecase "Consulter statistiques personnelles" as UC28
+}
+
+' Package Administration
+package "Administration" {
+    usecase "Gérer événements" as UC30
+    usecase "Créer événement" as UC31
+    usecase "Modifier événement" as UC32
+    usecase "Supprimer événement" as UC33
+    usecase "Gérer catégories" as UC34
+    usecase "Consulter analytics" as UC35
+    usecase "Voir inscriptions" as UC36
+    usecase "Exporter données CSV" as UC37
+    usecase "Gérer utilisateurs" as UC38
+}
+
+' Package Paiement
+package "Paiement" {
+    usecase "Payer inscription" as UC40
+    usecase "Générer facture" as UC41
+    usecase "Demander remboursement" as UC42
+}
+
+' Relations Visiteur
+Visitor --> UC1
+Visitor --> UC2
+Visitor --> UC3
+Visitor --> UC4
+Visitor --> UC5
+Visitor --> UC6
+Visitor --> UC7
+Visitor --> UC8
+Visitor --> UC10
+Visitor --> UC11
+
+' Relations Utilisateur
+User --> UC12
+User --> UC20
+User --> UC21
+User --> UC22
+User --> UC23
+User --> UC24
+User --> UC25
+User --> UC26
+User --> UC27
+User --> UC28
+User --> UC40
+
+' Relations Administrateur
+Admin --> UC30
+Admin --> UC31
+Admin --> UC32
+Admin --> UC33
+Admin --> UC34
+Admin --> UC35
+Admin --> UC36
+Admin --> UC37
+Admin --> UC38
+
+' Relations système
+UC23 ..> UC40 : <<include>>
+UC40 --> Payment
+UC41 --> Payment
+UC42 --> Payment
+
+' Extensions
+UC3 ..> UC4 : <<extend>>
+UC30 ..> UC31 : <<include>>
+UC30 ..> UC32 : <<include>>
+UC30 ..> UC33 : <<include>>
+UC23 ..> UC25 : <<include>>
+
+' Notes
+note right of UC23
+  Génère automatiquement
+  un code ticket unique
+end note
+
+note right of UC35
+  Affiche graphiques
+  et statistiques en
+  temps réel
+end note
+
+note bottom of Payment
+  Intégration future
+  Stripe/PayPal
+end note
+
+@enduml
