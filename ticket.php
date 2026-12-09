@@ -1,7 +1,24 @@
 <?php
 require_once 'config/database.php';
 $pageTitle = "Your Ticket | IT Hub Marocain";
-// Not including full header to keep ticket clean for PDF, but we need styles
+$code = trim($_GET['code'] ?? '');
+if ($code === '') {
+    http_response_code(400);
+    exit('A ticket code is required.');
+}
+
+$stmt = $pdo->prepare("
+    SELECT r.*, e.title as event_title, e.event_date, e.location
+    FROM registrations r
+    JOIN events e ON r.event_id = e.id
+    WHERE r.ticket_code = ?
+");
+$stmt->execute([$code]);
+$ticket = $stmt->fetch();
+if (!$ticket) {
+    http_response_code(404);
+    exit('Ticket not found.');
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -17,35 +34,6 @@ $pageTitle = "Your Ticket | IT Hub Marocain";
 </head>
 
 <body class="bg-black d-flex align-items-center justify-content-center min-vh-100">
-
-    <?php
-    $code = isset($_GET['code']) ? $_GET['code'] : '';
-    // Mock data for display if DB empty
-    $ticket = [
-        'full_name' => 'Tech Enthusiast',
-        'ticket_code' => $code,
-        'event_title' => 'NEON TECH SUMMIT 2025',
-        'event_date' => '2025-12-25 10:00:00',
-        'location' => 'Technopark, Casablanca'
-    ];
-
-    // Try to fetch real data
-    if ($code) {
-        try {
-            $stmt = $pdo->prepare("
-            SELECT r.*, e.title as event_title, e.event_date, e.location 
-            FROM registrations r 
-            JOIN events e ON r.event_id = e.id 
-            WHERE r.ticket_code = ?
-        ");
-            $stmt->execute([$code]);
-            $data = $stmt->fetch();
-            if ($data)
-                $ticket = $data;
-        } catch (PDOException $e) { /* Ignore */
-        }
-    }
-    ?>
 
     <div class="container text-center">
         <div class="row justify-content-center">
@@ -83,7 +71,7 @@ $pageTitle = "Your Ticket | IT Hub Marocain";
                             <div
                                 class="col-4 p-4 d-flex flex-column align-items-center justify-content-center bg-neon-dark">
                                 <!-- Mock QR Code -->
-                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=<?= $ticket['ticket_code'] ?>&color=FF6A00&bgcolor=000000"
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&amp;data=<?= rawurlencode($ticket['ticket_code']) ?>&amp;color=FF6A00&amp;bgcolor=000000"
                                     alt="QR Code" class="img-fluid mb-2 border border-neon p-1">
                                 <small class="text-white font-monospace small"><?= $ticket['ticket_code'] ?></small>
                             </div>
@@ -110,7 +98,7 @@ $pageTitle = "Your Ticket | IT Hub Marocain";
             const element = document.getElementById('ticket-content');
             const opt = {
                 margin: 10,
-                filename: 'ITHub_Ticket_<?= $ticket['ticket_code'] ?>.pdf',
+                filename: <?= json_encode('ITHub_Ticket_' . $ticket['ticket_code'] . '.pdf') ?>,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2, backgroundColor: '#050505' },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }

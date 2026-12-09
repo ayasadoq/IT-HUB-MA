@@ -3,23 +3,19 @@ require_once 'config/database.php';
 $pageTitle = "Events List | IT Hub Marocain";
 include 'includes/header.php';
 
-// Fetch Categories for Filter
-try {
-    $stmt = $pdo->query("SELECT * FROM categories");
-    $categories = $stmt->fetchAll();
+$stmt = $pdo->query("SELECT * FROM categories");
+$categories = $stmt->fetchAll();
 
-    // Fetch Events (Mock logic until we populate DB)
-    $stmt = $pdo->query("
-        SELECT e.*, c.name as category_name, c.color_hex 
-        FROM events e 
-        LEFT JOIN categories c ON e.category_id = c.id 
-        ORDER BY event_date ASC
-    ");
-    $events = $stmt->fetchAll();
-} catch (PDOException $e) {
-    // Fallback for UI testing if DB fails
-    $categories = [];
-    $events = [];
+$stmt = $pdo->query("
+    SELECT e.*, c.name as category_name, c.color_hex
+    FROM events e
+    LEFT JOIN categories c ON e.category_id = c.id
+    ORDER BY event_date ASC
+");
+$events = $stmt->fetchAll();
+$selectedCategory = isset($_GET['category']) ? (int) $_GET['category'] : 0;
+if ($selectedCategory > 0 && !in_array($selectedCategory, array_map('intval', array_column($categories, 'id')), true)) {
+    $selectedCategory = 0;
 }
 ?>
 
@@ -69,10 +65,10 @@ try {
 
     <!-- Category Filter Pills -->
     <div class="mb-4">
-        <button class="btn btn-sm btn-outline-light border-neon me-2 mb-2 category-filter active"
+        <button class="btn btn-sm btn-outline-light border-neon me-2 mb-2 category-filter <?= $selectedCategory === 0 ? 'active' : '' ?>"
             data-category="all">All</button>
         <?php foreach ($categories as $cat): ?>
-            <button class="btn btn-sm btn-outline-light border-neon me-2 mb-2 category-filter"
+            <button class="btn btn-sm btn-outline-light border-neon me-2 mb-2 category-filter <?= $selectedCategory === (int) $cat['id'] ? 'active' : '' ?>"
                 data-category="<?= $cat['id'] ?>" style="border-color: <?= $cat['color_hex'] ?>;">
                 <?= htmlspecialchars($cat['name']) ?>
             </button>
@@ -114,7 +110,7 @@ try {
             <?php foreach ($events as $event): ?>
                 <div class="col-md-4 event-card-wrapper" data-category="<?= $event['category_id'] ?>"
                     data-price="<?= $event['price'] ?>" data-date="<?= $event['event_date'] ?>"
-                    data-title="<?= strtolower($event['title']) ?>">
+                    data-title="<?= htmlspecialchars(strtolower($event['title']), ENT_QUOTES, 'UTF-8') ?>">
                     <div class="card bg-transparent border-neon h-100 p-3 position-relative overflow-hidden">
                         <div class="card-body position-relative z-1">
                             <div class="badge bg-transparent border border-white text-white mb-3"
@@ -278,6 +274,7 @@ try {
         if (filters.maxPrice) document.getElementById('maxPrice').value = filters.maxPrice;
         if (filters.sortBy) document.getElementById('sortBy').value = filters.sortBy;
     }
+    applyFilters();
 </script>
 
 <?php include 'includes/footer.php'; ?>

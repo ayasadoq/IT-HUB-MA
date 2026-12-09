@@ -6,19 +6,32 @@ if (!isset($_SESSION['admin_logged_in'])) {
 }
 require_once '../config/database.php';
 
-// Handle Form Submission (Add Event)
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_event') {
-    $stmt = $pdo->prepare("INSERT INTO events (title, description, event_date, location, category_id, price, max_capacity) VALUES (?, ?, ?, ?, ?, ?, ?)");
-    $stmt->execute([
-        $_POST['title'],
-        $_POST['description'],
-        $_POST['event_date'],
-        $_POST['location'],
-        $_POST['category_id'],
-        $_POST['price'],
-        $_POST['max_capacity']
-    ]);
-    header("Location: events_manage.php");
+// Handle event creation and editing
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['add_event', 'update_event'], true)) {
+    $values = [
+        trim($_POST['title'] ?? ''),
+        trim($_POST['description'] ?? ''),
+        $_POST['event_date'] ?? '',
+        trim($_POST['location'] ?? ''),
+        (int) ($_POST['category_id'] ?? 0),
+        (float) ($_POST['price'] ?? 0),
+        (int) ($_POST['max_capacity'] ?? 0)
+    ];
+
+    if ($values[0] === '' || $values[2] === '' || $values[3] === '' || $values[4] < 1 || $values[5] < 0 || $values[6] < 1) {
+        http_response_code(400);
+        exit('Provide a title, date, location, valid category, non-negative price, and positive capacity.');
+    }
+
+    if ($_POST['action'] === 'update_event') {
+        $stmt = $pdo->prepare('UPDATE events SET title = ?, description = ?, event_date = ?, location = ?, category_id = ?, price = ?, max_capacity = ? WHERE id = ?');
+        $stmt->execute(array_merge($values, [(int) ($_POST['id'] ?? 0)]));
+    } else {
+        $stmt = $pdo->prepare('INSERT INTO events (title, description, event_date, location, category_id, price, max_capacity) VALUES (?, ?, ?, ?, ?, ?, ?)');
+        $stmt->execute($values);
+    }
+
+    header('Location: events_manage.php');
     exit;
 }
 
@@ -33,6 +46,16 @@ if (isset($_GET['delete'])) {
 // Fetch Data
 $events = $pdo->query("SELECT e.*, c.name as category_name FROM events e LEFT JOIN categories c ON e.category_id = c.id ORDER BY event_date DESC")->fetchAll();
 $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
+$editingEvent = null;
+if (isset($_GET['edit'])) {
+    $stmt = $pdo->prepare('SELECT * FROM events WHERE id = ?');
+    $stmt->execute([(int) $_GET['edit']]);
+    $editingEvent = $stmt->fetch();
+    if (!$editingEvent) {
+        http_response_code(404);
+        exit('Event not found.');
+    }
+}
 ?>
 <!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
@@ -81,7 +104,7 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
             <div class="col-md-10">
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <h2 class="text-white font-display">EVENT PROTOCOLS</h2>
-                    <button class="btn btn-neon fw-bold" data-bs-toggle="modal" data-bs-target="#addEventModal">
+                    <button class="btn btn-neon fw-bold" data-bs-toggle="modal" data-bs-target="#eventModal">
                         <i class="fas fa-plus me-2"></i> INITIALIZE NEW EVENT
                     </button>
                 </div>
@@ -109,7 +132,7 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
                                             style="background-color: #333; border: 1px solid #555;"><?= htmlspecialchars($event['category_name']) ?></span>
                                     </td>
                                     <td>
-                                        <a href="#" class="btn btn-sm btn-outline-info me-1"><i class="fas fa-edit"></i></a>
+                                        <a href="events_manage.php?edit=<?= $event['id'] ?>" class="btn btn-sm btn-outline-info me-1"><i class="fas fa-edit"></i></a>
                                         <a href="events_manage.php?delete=<?= $event['id'] ?>"
                                             class="btn btn-sm btn-outline-danger"
                                             onclick="return confirm('Terminate this event protocol?')"><i
@@ -124,61 +147,64 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
         </div>
     </div>
 
-    <!-- Add Event Modal -->
-    <div class="modal fade" id="addEventModal" tabindex="-1">
+    <!-- Event Form Modal -->
+    <div class="modal fade" id="eventModal" tabindex="-1">
         <div class="modal-dialog modal-lg">
             <div class="modal-content bg-dark border-neon text-white">
                 <div class="modal-header border-secondary">
-                    <h5 class="modal-title font-display">INITIALIZE EVENT</h5>
+                    <h5 class="modal-title font-display"><?= $editingEvent ? 'EDIT EVENT' : 'INITIALIZE EVENT' ?></h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST">
                     <div class="modal-body">
-                        <input type="hidden" name="action" value="add_event">
+                        <input type="hidden" name="action" value="<?= $editingEvent ? 'update_event' : 'add_event' ?>">
+                        <?php if ($editingEvent): ?>
+                            <input type="hidden" name="id" value="<?= $editingEvent['id'] ?>">
+                        <?php endif; ?>
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label class="text-neon small">TITLE</label>
-                                <input type="text" name="title"
+                                <input type="text" name="title" value="<?= htmlspecialchars($editingEvent['title'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                     class="form-control bg-black text-white border-secondary" required>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="text-neon small">CATEGORY</label>
                                 <select name="category_id" class="form-select bg-black text-white border-secondary">
                                     <?php foreach ($categories as $cat): ?>
-                                        <option value="<?= $cat['id'] ?>"><?= htmlspecialchars($cat['name']) ?></option>
+                                        <option value="<?= $cat['id'] ?>" <?= (int) ($editingEvent['category_id'] ?? 0) === (int) $cat['id'] ? 'selected' : '' ?>><?= htmlspecialchars($cat['name']) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="text-neon small">DATE & TIME</label>
-                                <input type="datetime-local" name="event_date"
+                                <input type="datetime-local" name="event_date" value="<?= $editingEvent ? date('Y-m-d\TH:i', strtotime($editingEvent['event_date'])) : '' ?>"
                                     class="form-control bg-black text-white border-secondary" required>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="text-neon small">LOCATION</label>
-                                <input type="text" name="location"
+                                <input type="text" name="location" value="<?= htmlspecialchars($editingEvent['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                     class="form-control bg-black text-white border-secondary" required>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="text-neon small">PRICE ($)</label>
-                                <input type="number" step="0.01" name="price"
-                                    class="form-control bg-black text-white border-secondary" value="0.00">
+                                <input type="number" min="0" step="0.01" name="price"
+                                    class="form-control bg-black text-white border-secondary" value="<?= htmlspecialchars((string) ($editingEvent['price'] ?? '0.00'), ENT_QUOTES, 'UTF-8') ?>" required>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label class="text-neon small">CAPACITY</label>
-                                <input type="number" name="max_capacity"
-                                    class="form-control bg-black text-white border-secondary" value="100">
+                                <input type="number" min="1" name="max_capacity"
+                                    class="form-control bg-black text-white border-secondary" value="<?= (int) ($editingEvent['max_capacity'] ?? 100) ?>" required>
                             </div>
                             <div class="col-12 mb-3">
                                 <label class="text-neon small">DESCRIPTION</label>
                                 <textarea name="description" class="form-control bg-black text-white border-secondary"
-                                    rows="4"></textarea>
+                                    rows="4"><?= htmlspecialchars($editingEvent['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
                             </div>
                         </div>
                     </div>
                     <div class="modal-footer border-secondary">
                         <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">CANCEL</button>
-                        <button type="submit" class="btn btn-neon fw-bold">EXECUTE LAUNCH</button>
+                        <button type="submit" class="btn btn-neon fw-bold"><?= $editingEvent ? 'SAVE EVENT' : 'EXECUTE LAUNCH' ?></button>
                     </div>
                 </form>
             </div>
@@ -186,6 +212,9 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <?php if ($editingEvent): ?>
+        <script>new bootstrap.Modal(document.getElementById('eventModal')).show();</script>
+    <?php endif; ?>
 </body>
 
 </html>
