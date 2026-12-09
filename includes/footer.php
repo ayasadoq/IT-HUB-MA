@@ -10,9 +10,9 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
-<script src="assets/js/particles.js"></script>
-<script src="assets/js/localization_theme.js"></script>
-<script src="assets/js/main.js"></script>
+<script src="<?= $base_path ?>assets/js/particles.js"></script>
+<script src="<?= $base_path ?>assets/js/localization_theme.js"></script>
+<script src="<?= $base_path ?>assets/js/main.js"></script>
 </body>
 
 </html>

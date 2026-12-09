@@ -5,16 +5,19 @@ require_once '../config/database.php';
 $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $username = $_POST['username'];
-    $password = $_POST['password'];
+    $username = trim($_POST['username'] ?? '');
+    $password = $_POST['password'] ?? '';
+    $adminUsername = getenv('ADMIN_USERNAME');
+    $adminPassword = getenv('ADMIN_PASSWORD');
 
-    // Simple Admin Check (In production, use DB & Hashing)
-    if ($username === 'admin' && $password === 'admin123') {
+    if ($adminUsername !== false && $adminPassword !== false
+        && hash_equals($adminUsername, $username)
+        && hash_equals($adminPassword, $password)) {
         $_SESSION['admin_logged_in'] = true;
         header("Location: dashboard.php");
         exit;
     } else {
-        $error = "Access Denied: Invalid Neural Link.";
+        $error = "Access denied. Check the configured administrator credentials.";
     }
 }
 ?>
