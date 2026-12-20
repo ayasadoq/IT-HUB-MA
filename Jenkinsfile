@@ -2,18 +2,34 @@ pipeline {
     agent any
 
     stages {
-        stage('Vérifier les fichiers Docker') {
+        stage('Vérifier les fichiers') {
             steps {
                 sh 'test -f Dockerfile'
-                sh 'test -f docker-compose.yml'
-                echo 'Les fichiers Docker sont présents.'
+                sh 'test -f k8s/app.yaml'
             }
         }
 
         stage('Construire image Docker') {
             steps {
-                sh 'docker version'
                 sh 'docker build -t it-hub-ma:${BUILD_NUMBER} .'
+            }
+        }
+
+        stage('Vérifier le code PHP') {
+            steps {
+                sh '''
+                    docker run --rm it-hub-ma:${BUILD_NUMBER} sh -c \
+                    "find /var/www/html -name '*.php' -print0 | xargs -0 -r -n1 php -l"
+                '''
+            }
+        }
+
+        stage('Valider Kubernetes') {
+            steps {
+                sh '''
+                    kubectl --kubeconfig=/var/jenkins_home/kubeconfig-local \
+                    apply --dry-run=server -f k8s/app.yaml
+                '''
             }
         }
     }
