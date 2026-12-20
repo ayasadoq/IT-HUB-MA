@@ -24,11 +24,14 @@ pipeline {
             }
         }
 
-        stage('Valider Kubernetes') {
+        stage('Déployer sur Kubernetes') {
             steps {
                 sh '''
                     kubectl --kubeconfig=/var/jenkins_home/kubeconfig-local \
-                    apply --dry-run=server -f k8s/app.yaml
+                      set image deployment/web web=it-hub-ma:${BUILD_NUMBER} -n it-hub
+
+                    kubectl --kubeconfig=/var/jenkins_home/kubeconfig-local \
+                      rollout status deployment/web -n it-hub --timeout=180s
                 '''
             }
         }
