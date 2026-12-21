@@ -24,6 +24,7 @@ pipeline {
                             -Dsonar.projectKey=it-hub-ma \
                             -Dsonar.projectName=IT-HUB-MA \
                             -Dsonar.sources=. \
+                            -Dsonar.qualitygate.wait=true \
                             -Dsonar.exclusions=**/vendor/**,**/node_modules/**,**/.env*,**/.git/**
                         """
                     }
