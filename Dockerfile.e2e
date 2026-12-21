@@ -1,7 +1,9 @@
 FROM mcr.microsoft.com/playwright:v1.65.2-noble
+RUN mkdir -p /tests-app && chown pwuser:pwuser /tests-app
 WORKDIR /tests-app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY playwright.config.js ./
 COPY tests/e2e ./tests/e2e
+USER pwuser
 CMD ["npm", "run", "test:e2e", "--", "--workers=1"]
