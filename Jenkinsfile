@@ -46,6 +46,20 @@ pipeline {
                 '''
             }
         }
+        stage('Analyse sécurité Trivy') {
+            steps {
+                sh '''
+                    docker run --rm \
+                    -v /var/run/docker.sock:/var/run/docker.sock \
+                    -v trivy-cache:/root/.cache/trivy \
+                    aquasec/trivy:latest image \
+                    --image-src docker \
+                    --severity HIGH,CRITICAL \
+                    --exit-code 0 \
+                    it-hub-ma:${BUILD_NUMBER}
+                '''
+            }
+        }
 
         stage('Déployer Kubernetes') {
             steps {
