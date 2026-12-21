@@ -13,3 +13,12 @@ Dockerfile
 docker-compose.yml
 .dockerignore
 .gitignore
+terraform/
+jenkins-local/
+k8s/
+ci/
+Dockerfile.e2e*
+**/.env*
+**/*.tfstate*
+**/*.tfplan
+**/*.tfvars*

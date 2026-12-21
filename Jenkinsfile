@@ -65,6 +65,12 @@ pipeline {
             }
         }
 
+        stage('Tests E2E Playwright') {
+            steps {
+                sh 'sh ci/run-e2e.sh'
+            }
+        }
+
         stage('Déployer Kubernetes') {
             steps {
                 sh '''
