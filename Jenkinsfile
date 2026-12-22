@@ -5,6 +5,10 @@ pipeline {
         pollSCM('H/2 * * * *')
     }
 
+    parameters {
+        booleanParam(name: 'ENABLE_STAGING', defaultValue: false, description: 'Valider staging avant la production après provisionnement')
+    }
+
     options {
         disableConcurrentBuilds()
     }
@@ -65,6 +69,16 @@ pipeline {
             }
         }
 
+        stage('Bloquer les CVE critiques corrigibles') {
+            steps {
+                sh '''
+                    docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+                      -v trivy-cache:/root/.cache/trivy aquasec/trivy:latest image \
+                      --image-src docker --severity CRITICAL --ignore-unfixed --exit-code 1 \
+                      it-hub-ma:${BUILD_NUMBER}
+                '''
+            }
+        }
         stage('Tests E2E Playwright') {
             steps {
                 sh 'sh ci/run-e2e.sh'
@@ -77,6 +91,13 @@ pipeline {
             }
         }
 
+        stage('Valider staging') {
+            when { expression { params.ENABLE_STAGING } }
+            steps {
+                sh 'sh ci/deploy-staging.sh'
+                sh 'sh ci/test-staging-recovery.sh'
+            }
+        }
         stage('Déployer Kubernetes') {
             steps {
                 sh 'sh ci/deploy-kubernetes.sh'

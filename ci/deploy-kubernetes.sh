@@ -16,15 +16,20 @@ k() {
 # Save the full previous pod template, including its probes and image.
 k get deployment web -n it-hub -o jsonpath='{.spec.template}' > "$work/template.json"
 test -s "$work/template.json"
+k get deployment web -n it-hub -o jsonpath='{.spec.replicas}' > "$work/replicas"
+replicas=$(cat "$work/replicas")
+case "$replicas" in ''|*[!0-9]*) echo 'Invalid replica count' >&2; exit 1;; esac
 {
     printf '[{"op":"replace","path":"/spec/template","value":'
     cat "$work/template.json"
-    printf '}]'
+    printf '},{"op":"replace","path":"/spec/replicas","value":%s}]' "$replicas"
 } > "$work/rollback.json"
 
 if k set image deployment/web "web=it-hub-ma:$BUILD_NUMBER" -n it-hub &&
    k patch deployment/web -n it-hub --type=strategic --patch-file=k8s/web-probes-patch.yaml &&
    k apply -f k8s/monitoring-rules.yaml &&
+   k apply -f k8s/slo-rules.yaml &&
+   k apply -f k8s/mysql-backup.yaml &&
    k rollout status deployment/web -n it-hub --timeout=180s &&
    k exec -n it-hub deployment/web -- php -r '
        foreach (["live" => "alive", "ready" => "ready"] as $probe => $expected) {

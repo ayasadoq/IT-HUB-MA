@@ -9,7 +9,11 @@ set -eu
 shift
 echo "$*" >> "$CALL_LOG"
 case "$1" in
-  get) printf '%s' '{"spec":{"containers":[{"name":"web","image":"old"}]}}' ;;
+  get)
+    case "$*" in
+      *spec.replicas*) printf '1' ;;
+      *) printf '%s' '{"spec":{"containers":[{"name":"web","image":"old"}]}}' ;;
+    esac ;;
   exec) test "$FAIL_SMOKE" = 0 ;;
   patch)
     case "$*" in

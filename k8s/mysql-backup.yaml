@@ -1,0 +1,69 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-backups
+  namespace: it-hub
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mysql-backup
+  namespace: it-hub
+spec:
+  schedule: "0 2 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: mysql:8.0
+              command:
+                - sh
+                - -ec
+                - |
+                  umask 077
+                  file="/backups/backup-$(date -u +%Y%m%dT%H%M%SZ).sql"
+                  trap 'rm -f "$file.tmp"' EXIT
+                  export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+                  mysqldump -h db -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF --routines --events --triggers "$MYSQL_DATABASE" > "$file.tmp"
+                  test -s "$file.tmp"
+                  mv "$file.tmp" "$file"
+                  find /backups -maxdepth 1 -type f -name 'backup-*.sql' -mtime +7 -delete
+                  echo "Backup completed: $file"
+              env:
+                - name: MYSQL_DATABASE
+                  valueFrom:
+                    configMapKeyRef:
+                      name: it-hub-config
+                      key: DB_NAME
+                - name: MYSQL_ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: it-hub-secrets
+                      key: MYSQL_ROOT_PASSWORD
+              volumeMounts:
+                - name: backups
+                  mountPath: /backups
+              resources:
+                requests: {cpu: 50m, memory: 64Mi}
+                limits: {cpu: 500m, memory: 256Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                seccompProfile: {type: RuntimeDefault}
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: mysql-backups
