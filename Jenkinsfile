@@ -77,6 +77,8 @@ pipeline {
                     kubectl --kubeconfig=/var/jenkins_home/kubeconfig-local \
                       set image deployment/web web=it-hub-ma:${BUILD_NUMBER} -n it-hub
 
+                    kubectl --kubeconfig=/var/jenkins_home/kubeconfig-local patch deployment/web -n it-hub --type=strategic --patch-file=k8s/web-probes-patch.yaml
+                    kubectl --kubeconfig=/var/jenkins_home/kubeconfig-local apply -f k8s/monitoring-rules.yaml
                     kubectl --kubeconfig=/var/jenkins_home/kubeconfig-local \
                       rollout status deployment/web -n it-hub --timeout=180s
                 '''
