@@ -20,6 +20,7 @@ module.exports = defineConfig({
     use: {
         baseURL: process.env.APP_BASE_URL || `http://127.0.0.1:${process.env.APP_PORT || 8080}`,
         browserName: 'chromium',
+        channel: 'chromium',
         headless: true
     }
 });
