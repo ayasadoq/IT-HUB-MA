@@ -1,0 +1,32 @@
+flowchart TB
+  subgraph CI["Livraison continue"]
+    G[GitHub] --> J[Jenkins]
+    J --> S[SonarQube Quality Gate]
+    J --> B[Build Docker et contrôle PHP]
+    B --> T[Trivy rapport informatif]
+    T --> E[Playwright E2E / MySQL temporaire]
+    S --> D[Déploiement Kubernetes]
+    E --> D
+  end
+  subgraph K["Kubernetes local · namespace it-hub"]
+    D --> W[Deployment web · PHP Apache]
+    U[Utilisateur] --> WS[Service web] --> W
+    W -->|SQL| DS[Service db]
+    DS --> DB[StatefulSet MySQL]
+    DB --> V[PVC MySQL]
+    C[ConfigMap et Secrets] -. configuration .-> W
+    C -. configuration .-> DB
+    W -. sondes HTTP .-> H[Readiness et liveness]
+  end
+  subgraph O["Observabilité · namespace monitoring"]
+    M[Prometheus] --> F[Grafana]
+    M --> R[Alertmanager] --> Mail[Email SMTP]
+    Rules[PrometheusRule projet] --> M
+  end
+  K -->|métriques kubelet et kube-state-metrics| M
+  subgraph Recovery["Reprise locale"]
+    Backup[Script mysqldump] --> File[Archive SQL protégée]
+    File --> Restore[Pod MySQL temporaire]
+    Restore --> Verify[Comparaison tables et lignes]
+  end
+  DB --> Backup
