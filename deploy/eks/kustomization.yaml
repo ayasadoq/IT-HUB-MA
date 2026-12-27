@@ -7,14 +7,12 @@ patches:
   - target:
       kind: Deployment
       name: web
-    patch: |-
-      - op: replace
-        path: /spec/template/spec/containers/0/image
-        value: example.invalid/it-hub-ma:demo
-      - op: replace
-        path: /spec/template/spec/containers/0/imagePullPolicy
-        value: IfNotPresent
+    patch: '[{"op":"replace","path":"/spec/template/spec/containers/0/image","value":"example.invalid/it-hub-ma:demo"},{"op":"replace","path":"/spec/template/spec/containers/0/imagePullPolicy","value":"IfNotPresent"}]'
   - path: web-probes.yaml
     target:
       kind: Deployment
       name: web
+  - target:
+      kind: StatefulSet
+      name: db
+    patch: '[{"op":"add","path":"/spec/template/spec/containers/0/volumeMounts/0/subPath","value":"mysql"}]'
