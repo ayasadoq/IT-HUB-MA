@@ -122,6 +122,7 @@ include 'includes/header.php';
                     </div>
 
                     <form action="api/register_event.php" method="POST" id="registrationForm">
+<?= csrf_field() ?>
                         <input type="hidden" name="event_id" value="<?= $event_id ?>">
                         <div class="mb-3">
                             <label class="form-label text-neon small">FULL NAME</label>
@@ -172,6 +173,7 @@ include 'includes/header.php';
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'X-CSRF-Token': '<?= $_SESSION['csrf_token'] ?>',
                 },
                 body: JSON.stringify({
                     event_id: eventId,

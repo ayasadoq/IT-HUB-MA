@@ -25,8 +25,22 @@ case "$replicas" in ''|*[!0-9]*) echo 'Invalid replica count' >&2; exit 1;; esac
     printf '},{"op":"replace","path":"/spec/replicas","value":%s}]' "$replicas"
 } > "$work/rollback.json"
 
-if k set image deployment/web "web=it-hub-ma:$BUILD_NUMBER" -n it-hub &&
-   k patch deployment/web -n it-hub --type=strategic --patch-file=k8s/web-probes-patch.yaml &&
+# Apply the versioned manifest with the new image and probes in a single rollout.
+cp k8s/app.yaml k8s/web-probes-patch.yaml "$work/"
+cat > "$work/kustomization.yaml" <<EOF
+resources:
+  - app.yaml
+patches:
+  - path: web-probes-patch.yaml
+    target:
+      kind: Deployment
+      name: web
+images:
+  - name: it-hub-ma
+    newTag: "$BUILD_NUMBER"
+EOF
+
+if k apply -k "$work" &&
    k apply -f k8s/monitoring-rules.yaml &&
    k apply -f k8s/slo-rules.yaml &&
    k apply -f k8s/mysql-backup.yaml &&

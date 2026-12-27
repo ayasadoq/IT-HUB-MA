@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
 
                 <form method="POST">
+<?= csrf_field() ?>
                     <div class="mb-3 text-start">
                         <label class="text-neon small">USERNAME</label>
                         <input type="text" name="username"

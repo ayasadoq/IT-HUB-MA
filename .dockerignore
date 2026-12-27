@@ -22,3 +22,5 @@ Dockerfile.e2e*
 **/*.tfstate*
 **/*.tfplan
 **/*.tfvars*
+Jenkinsfile
+deploy/

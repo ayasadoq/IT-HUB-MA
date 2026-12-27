@@ -60,7 +60,7 @@ pipeline {
                     docker run --rm \
                     -v /var/run/docker.sock:/var/run/docker.sock \
                     -v trivy-cache:/root/.cache/trivy \
-                    aquasec/trivy:latest image \
+                    aquasec/trivy:0.69.3 image \
                     --image-src docker \
                     --severity HIGH,CRITICAL \
                     --exit-code 0 \
@@ -73,7 +73,7 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
-                      -v trivy-cache:/root/.cache/trivy aquasec/trivy:latest image \
+                      -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.69.3 image \
                       --image-src docker --severity CRITICAL --ignore-unfixed --exit-code 1 \
                       it-hub-ma:${BUILD_NUMBER}
                 '''

@@ -19,9 +19,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 }
 
 // Handle Delete
-if (isset($_GET['delete'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $stmt = $pdo->prepare("DELETE FROM categories WHERE id = ?");
-    $stmt->execute([$_GET['delete']]);
+    $stmt->execute([(int) $_POST['delete']]);
     header("Location: categories_manage.php");
     exit;
 }
@@ -70,6 +70,7 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
                         <div class="card bg-dark border-neon p-3 h-100">
                             <h5 class="text-white font-display mb-3">ADD CATEGORY</h5>
                             <form method="POST">
+<?= csrf_field() ?>
                                 <input type="hidden" name="action" value="add_category">
                                 <div class="mb-3">
                                     <label class="text-neon small">NAME</label>
@@ -114,10 +115,10 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
                                                 </div>
                                             </td>
                                             <td>
-                                                <a href="categories_manage.php?delete=<?= $cat['id'] ?>"
-                                                    class="btn btn-sm btn-outline-danger"
-                                                    onclick="return confirm('Delete this category?')"><i
-                                                        class="fas fa-trash"></i></a>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Delete this category?')">
+<?= csrf_field() ?>
+<button type="submit" name="delete" value="<?= (int) $cat['id'] ?>" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+</form>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

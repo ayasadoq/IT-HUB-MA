@@ -36,9 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
 }
 
 // Handle Delete
-if (isset($_GET['delete'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $stmt = $pdo->prepare("DELETE FROM events WHERE id = ?");
-    $stmt->execute([$_GET['delete']]);
+    $stmt->execute([(int) $_POST['delete']]);
     header("Location: events_manage.php");
     exit;
 }
@@ -133,10 +133,10 @@ if (isset($_GET['edit'])) {
                                     </td>
                                     <td>
                                         <a href="events_manage.php?edit=<?= $event['id'] ?>" class="btn btn-sm btn-outline-info me-1"><i class="fas fa-edit"></i></a>
-                                        <a href="events_manage.php?delete=<?= $event['id'] ?>"
-                                            class="btn btn-sm btn-outline-danger"
-                                            onclick="return confirm('Terminate this event protocol?')"><i
-                                                class="fas fa-trash"></i></a>
+                                        <form method="POST" class="d-inline" onsubmit="return confirm('Terminate this event protocol?')">
+<?= csrf_field() ?>
+<button type="submit" name="delete" value="<?= (int) $event['id'] ?>" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+</form>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -156,6 +156,7 @@ if (isset($_GET['edit'])) {
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST">
+<?= csrf_field() ?>
                     <div class="modal-body">
                         <input type="hidden" name="action" value="<?= $editingEvent ? 'update_event' : 'add_event' ?>">
                         <?php if ($editingEvent): ?>

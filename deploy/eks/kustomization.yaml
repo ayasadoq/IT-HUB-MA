@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: it-hub-eks
 resources:
   - ../../k8s
+  - storageclass.yaml
 patches:
   - target:
       kind: Deployment

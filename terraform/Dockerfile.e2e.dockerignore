@@ -1,7 +1,0 @@
-**
-!package.json
-!package-lock.json
-!playwright.config.js
-!tests/
-!tests/e2e/
-!tests/e2e/**
