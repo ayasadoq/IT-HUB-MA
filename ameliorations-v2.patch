@@ -1,0 +1,671 @@
+diff --git a/.dockerignore b/.dockerignore
+index ea33535..8a83f53 100644
+--- a/.dockerignore
++++ b/.dockerignore
+@@ -22,3 +22,5 @@ Dockerfile.e2e*
+ **/*.tfstate*
+ **/*.tfplan
+ **/*.tfvars*
++Jenkinsfile
++deploy/
+diff --git a/Jenkinsfile b/Jenkinsfile
+index 19d065d..d5b4c54 100644
+--- a/Jenkinsfile
++++ b/Jenkinsfile
+@@ -60,7 +60,7 @@ pipeline {
+                     docker run --rm \
+                     -v /var/run/docker.sock:/var/run/docker.sock \
+                     -v trivy-cache:/root/.cache/trivy \
+-                    aquasec/trivy:latest image \
++                    aquasec/trivy:0.69.3 image \
+                     --image-src docker \
+                     --severity HIGH,CRITICAL \
+                     --exit-code 0 \
+@@ -73,7 +73,7 @@ pipeline {
+             steps {
+                 sh '''
+                     docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+-                      -v trivy-cache:/root/.cache/trivy aquasec/trivy:latest image \
++                      -v trivy-cache:/root/.cache/trivy aquasec/trivy:0.69.3 image \
+                       --image-src docker --severity CRITICAL --ignore-unfixed --exit-code 1 \
+                       it-hub-ma:${BUILD_NUMBER}
+                 '''
+diff --git a/README.md b/README.md
+index 75b9fd4..8204d1c 100644
+--- a/README.md
++++ b/README.md
+@@ -1,68 +1,41 @@
+-# IT Hub Marocain 🇲🇦💻
++# IT Hub Marocain 🇲🇦
+ 
+-**IT Hub Marocain** is a premium, maximalist, and hyper-dynamic events platform designed to centralize and energize the tech ecosystem in Morocco. It connects tech enthusiasts with organizers through a modern, immersive web experience.
++Plateforme web qui centralise les événements tech au Maroc, avec une chaîne DevOps : Docker, Jenkins, Kubernetes, supervision et préparation AWS.
+ 
+-## 🚀 Features
++## Fonctionnalités
+ 
+-### For Visitors (Front-Office)
+--   **Immersive Design:** "Maximalist" aesthetic with neon glows, glassmorphism, and dynamic animations (Particles.js, CSS Animations).
+--   **Event Catalog:** Browse events by category (AI, Web, Cloud, etc.) with advanced filtering.
+--   **Event Details:** Detailed event pages with location, price, and capacity information.
+--   **Responsive:** Fully optimized for desktop and mobile devices.
++- **Visiteurs :** catalogue d’événements, recherche, filtres par catégorie, page de détail.
++- **Membres :** inscription, connexion, favoris, inscription aux événements, billets.
++- **Administrateurs :** statistiques, gestion des événements, catégories et inscriptions, export CSV.
+ 
+-### For Users (Members)
+--   **Secure Authentication:** User registration and login system.
+--   **Dashboard:** Personal dashboard to track registered events and download tickets.
+--   **Event Registration:** One-click registration for free and paid events.
++## Technologies
+ 
+-### For Administrators (Back-Office)
+--   **Admin Dashboard:** Real-time statistics (Total Events, Registrations, Revenue, Categories).
+--   **Event Management:** Create, edit, and delete events.
+--   **Category Management:** Manage event categories and their colors.
+--   **Registration Management:** View all registrations and export data to CSV.
++| Domaine | Outils |
++| --- | --- |
++| Application | PHP 8.3 (PDO), MySQL 8.0, Bootstrap 5, JavaScript, Chart.js |
++| Conteneurs | Docker, Docker Compose |
++| CI/CD | Jenkins, SonarQube, Trivy, Playwright |
++| Orchestration | Kubernetes, Kustomize |
++| Supervision | Prometheus, Grafana, Alertmanager |
++| Cloud (préparé) | Terraform, AWS EKS et ECR |
+ 
+-## 🛠️ Tech Stack
++## Démarrage rapide
+ 
+--   **Backend:** PHP 8.3 (Native / PDO)
+--   **Database:** MySQL 8.0
+--   **Frontend:** HTML5, CSS3 (Custom + Bootstrap 5), JavaScript (Vanilla)
+--   **Libraries:**
+-    -   Address Bootstrap 5 (UI Framework)
+-    -   FontAwesome 6 (Icons)
+-    -   Chart.js (Admin Analytics)
+-    -   Google Fonts (Orbitron, Rajdhani)
++Prérequis : Docker avec Docker Compose.
+ 
+-## ⚙️ Run with Docker (recommended)
+-
+-1. **Prepare configuration**
+-    ```bash
+-    cp .env.example .env
+-    ```
+-    In PowerShell, use `Copy-Item .env.example .env`.
+-    Change every `change_me` value in `.env`. The file is ignored by Git.
+-
+-2. **Build and start the application**
+-    ```bash
+-    docker compose build
+-    docker compose up -d
+-    docker compose ps
+-    ```
+-    Open `http://localhost:8080` (or the `APP_PORT` configured in `.env`).
+-
+-3. **Administrator login**
+-    Use `ADMIN_USERNAME` and `ADMIN_PASSWORD` from your local `.env` at `/admin/login.php`.
++```bash
++cp .env.example .env    # remplacer toutes les valeurs change_me
++docker compose up -d --build
++docker compose ps
++```
+ 
+-4. **Stop the services**
+-    ```bash
+-    docker compose down
+-    ```
+-    The MySQL data remains in the `mysql_data` volume. Do not use `docker compose down -v` unless you intend to delete it.
++Application : <http://localhost:8080>. Administration : `/admin/login.php`, avec `ADMIN_USERNAME` et `ADMIN_PASSWORD` du fichier `.env`.
+ 
+-On the first start, MySQL initializes the database from `schema.sql`, `schema_users.sql`, then `sample_events.sql`. These scripts run only when the database volume is empty. The sample events are relative to the initialization date.
++`docker compose down` arrête les services et conserve les données. L’option `-v` les supprime.
+ 
+-## 🧪 Functional browser tests
++## Tests
+ 
+-With the Docker services running, install the development test dependencies and Chromium once, then run the end-to-end suite:
++Avec les services démarrés (Node.js requis) :
+ 
+ ```bash
+ npm ci
+@@ -70,28 +43,71 @@ npx playwright install chromium
+ npm run test:e2e
+ ```
+ 
+-In PowerShell, use `npm.cmd ci`, `npx.cmd playwright install chromium`, and `npm.cmd run test:e2e`.
++Trois parcours sont couverts : compte utilisateur, inscription à un événement et gestion par l’administrateur.
++
++## Pipeline CI/CD
++
++Jenkins surveille le dépôt environ toutes les deux minutes.
++
++```mermaid
++flowchart LR
++    A[GitHub] --> B[SonarQube] --> C[Build Docker] --> D[Lint PHP] --> E[Trivy]
++    E --> F[Playwright] --> G[Test du rollback] --> H{Staging activé ?}
++    H -- oui --> I[Staging] --> J[Kubernetes]
++    H -- non --> J
++```
++
++Le pipeline s’arrête si le Quality Gate, le lint, les tests ou le déploiement échouent, ou si Trivy trouve une CVE critique corrigeable.
++
++## Kubernetes local
++
++Prérequis : un cluster Docker Desktop, les CRD de Prometheus Operator, le namespace `it-hub`, le Secret `it-hub-secrets` et la ConfigMap `mysql-init`.
+ 
+-The tests cover member registration/login/logout, event filtering/favorites/registration/ticket retrieval, and administrator event create/edit/delete. Test accounts, registrations, and test events are cleaned up afterward. Node.js is needed only for these tests; it is not part of the application container.
++- Web : Deployment à 2 répliques après application du patch, exposé sur le NodePort `30080`.
++- Base : StatefulSet MySQL avec volume persistant.
++- Santé : `/health/live.php` (serveur) et `/health/ready.php` (base de données).
++- En cas d’échec d’un déploiement, `ci/deploy-kubernetes.sh` restaure la version précédente du web.
+ 
+-## ⚙️ Run without Docker
++## Supervision et sauvegarde
+ 
+-Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in the PHP process environment, create the database, and import the SQL files in the same order listed above. Serve the repository root with Apache/PHP and open the resulting local URL.
++- Alertes : web ou base indisponible, redémarrage de conteneur, disponibilité des répliques sous 99 %.
++- Notifications par e-mail : `./ci/configure-alertmanager.ps1 -Apply`
++- Sauvegarde MySQL chaque jour à 02 h UTC, conservée 7 jours.
++- Test de restauration : `./ci/test-mysql-recovery.ps1`
+ 
+-## 📂 Project Structure
++## AWS (non déployé)
+ 
+--   `/admin`: Back-office panel files.
+--   `/api`: AJAX endpoints and logic.
+--   `/assets`: CSS, JS, and image resources.
+--   `/auth`: User authentication (Login/Register).
+--   `/config`: Database connection settings.
+--   `/includes`: Reusable header, footer, and components.
+--   `index.php`: The main landing page.
++Le dossier `terraform/` prépare un VPC, un cluster EKS et un dépôt ECR. Les manifestes sont dans `deploy/eks/`.
+ 
+-## 🤝 Contributing
++```bash
++cd terraform
++terraform init
++terraform validate
++terraform plan    # session AWS requise
++```
+ 
+-Contributions are welcome! Please fork the repository and submit a pull request for any enhancements.
++> ⚠️ `terraform apply` crée des ressources payantes. Vérifier le budget avant.
+ 
+-## 📄 License
++## Structure
++
++```text
++admin/ auth/ api/     Pages et points d’entrée PHP
++config/ includes/     Configuration et gabarits
++ci/                   Scripts du pipeline
++k8s/  deploy/         Manifestes Kubernetes
++terraform/            Infrastructure AWS
++tests/e2e/            Tests Playwright
++docs/ diagrams/       Documentation et schémas
++```
+ 
+-This project is open-source and available under the [MIT License](LICENSE).
++## Améliorations prévues
++
++- [x] Exclure `Jenkinsfile` et `deploy/` de l’image web (`.dockerignore`)
++- [x] Ajouter une protection CSRF
++- [x] Appliquer `k8s/app.yaml` depuis le pipeline
++- [ ] Valider sur AWS le pilote de volumes EBS (configuré)
++- [ ] Ajouter un accès web sur EKS (Ingress)
++- [x] Fixer la version de Trivy
++- [ ] Versionner la construction de l’image Jenkins
++- [ ] Externaliser et chiffrer les sauvegardes
++- [x] Supprimer les fichiers dupliqués dans `terraform/`
+diff --git a/admin/categories_manage.php b/admin/categories_manage.php
+index 3db4d45..d5f6a8e 100644
+--- a/admin/categories_manage.php
++++ b/admin/categories_manage.php
+@@ -19,9 +19,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
+ }
+ 
+ // Handle Delete
+-if (isset($_GET['delete'])) {
++if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
+     $stmt = $pdo->prepare("DELETE FROM categories WHERE id = ?");
+-    $stmt->execute([$_GET['delete']]);
++    $stmt->execute([(int) $_POST['delete']]);
+     header("Location: categories_manage.php");
+     exit;
+ }
+@@ -70,6 +70,7 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
+                         <div class="card bg-dark border-neon p-3 h-100">
+                             <h5 class="text-white font-display mb-3">ADD CATEGORY</h5>
+                             <form method="POST">
++<?= csrf_field() ?>
+                                 <input type="hidden" name="action" value="add_category">
+                                 <div class="mb-3">
+                                     <label class="text-neon small">NAME</label>
+@@ -114,10 +115,10 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
+                                                 </div>
+                                             </td>
+                                             <td>
+-                                                <a href="categories_manage.php?delete=<?= $cat['id'] ?>"
+-                                                    class="btn btn-sm btn-outline-danger"
+-                                                    onclick="return confirm('Delete this category?')"><i
+-                                                        class="fas fa-trash"></i></a>
++                                                <form method="POST" class="d-inline" onsubmit="return confirm('Delete this category?')">
++<?= csrf_field() ?>
++<button type="submit" name="delete" value="<?= (int) $cat['id'] ?>" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
++</form>
+                                             </td>
+                                         </tr>
+                                     <?php endforeach; ?>
+diff --git a/admin/events_manage.php b/admin/events_manage.php
+index 75023a9..5dae0d2 100644
+--- a/admin/events_manage.php
++++ b/admin/events_manage.php
+@@ -36,9 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
+ }
+ 
+ // Handle Delete
+-if (isset($_GET['delete'])) {
++if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
+     $stmt = $pdo->prepare("DELETE FROM events WHERE id = ?");
+-    $stmt->execute([$_GET['delete']]);
++    $stmt->execute([(int) $_POST['delete']]);
+     header("Location: events_manage.php");
+     exit;
+ }
+@@ -133,10 +133,10 @@ if (isset($_GET['edit'])) {
+                                     </td>
+                                     <td>
+                                         <a href="events_manage.php?edit=<?= $event['id'] ?>" class="btn btn-sm btn-outline-info me-1"><i class="fas fa-edit"></i></a>
+-                                        <a href="events_manage.php?delete=<?= $event['id'] ?>"
+-                                            class="btn btn-sm btn-outline-danger"
+-                                            onclick="return confirm('Terminate this event protocol?')"><i
+-                                                class="fas fa-trash"></i></a>
++                                        <form method="POST" class="d-inline" onsubmit="return confirm('Terminate this event protocol?')">
++<?= csrf_field() ?>
++<button type="submit" name="delete" value="<?= (int) $event['id'] ?>" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
++</form>
+                                     </td>
+                                 </tr>
+                             <?php endforeach; ?>
+@@ -156,6 +156,7 @@ if (isset($_GET['edit'])) {
+                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                 </div>
+                 <form method="POST">
++<?= csrf_field() ?>
+                     <div class="modal-body">
+                         <input type="hidden" name="action" value="<?= $editingEvent ? 'update_event' : 'add_event' ?>">
+                         <?php if ($editingEvent): ?>
+diff --git a/admin/login.php b/admin/login.php
+index 354321e..f451b4e 100644
+--- a/admin/login.php
++++ b/admin/login.php
+@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                 <?php endif; ?>
+ 
+                 <form method="POST">
++<?= csrf_field() ?>
+                     <div class="mb-3 text-start">
+                         <label class="text-neon small">USERNAME</label>
+                         <input type="text" name="username"
+diff --git a/auth/login.php b/auth/login.php
+index 3ca6c06..e6b198c 100644
+--- a/auth/login.php
++++ b/auth/login.php
+@@ -69,6 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                 <?php endif; ?>
+ 
+                 <form method="POST">
++<?= csrf_field() ?>
+                     <div class="mb-3">
+                         <label class="text-neon small">USERNAME / EMAIL</label>
+                         <input type="text" name="email"
+diff --git a/auth/register.php b/auth/register.php
+index 50715da..ae77bdf 100644
+--- a/auth/register.php
++++ b/auth/register.php
+@@ -55,6 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+                 <?php endif; ?>
+ 
+                 <form method="POST">
++<?= csrf_field() ?>
+                     <div class="mb-3">
+                         <label class="text-neon small">FULL NAME</label>
+                         <input type="text" name="full_name"
+diff --git a/ci/deploy-kubernetes.sh b/ci/deploy-kubernetes.sh
+index 2554e88..01d51fa 100644
+--- a/ci/deploy-kubernetes.sh
++++ b/ci/deploy-kubernetes.sh
+@@ -25,8 +25,22 @@ case "$replicas" in ''|*[!0-9]*) echo 'Invalid replica count' >&2; exit 1;; esac
+     printf '},{"op":"replace","path":"/spec/replicas","value":%s}]' "$replicas"
+ } > "$work/rollback.json"
+ 
+-if k set image deployment/web "web=it-hub-ma:$BUILD_NUMBER" -n it-hub &&
+-   k patch deployment/web -n it-hub --type=strategic --patch-file=k8s/web-probes-patch.yaml &&
++# Apply the versioned manifest with the new image and probes in a single rollout.
++cp k8s/app.yaml k8s/web-probes-patch.yaml "$work/"
++cat > "$work/kustomization.yaml" <<EOF
++resources:
++  - app.yaml
++patches:
++  - path: web-probes-patch.yaml
++    target:
++      kind: Deployment
++      name: web
++images:
++  - name: it-hub-ma
++    newTag: "$BUILD_NUMBER"
++EOF
++
++if k apply -k "$work" &&
+    k apply -f k8s/monitoring-rules.yaml &&
+    k apply -f k8s/slo-rules.yaml &&
+    k apply -f k8s/mysql-backup.yaml &&
+diff --git a/config/database.php b/config/database.php
+index 6ce9db8..97c07e8 100644
+--- a/config/database.php
++++ b/config/database.php
+@@ -1,4 +1,5 @@
+ <?php
++require_once __DIR__ . '/../includes/csrf.php';
+ $dbHost = getenv('DB_HOST') ?: 'localhost';
+ $dbPort = getenv('DB_PORT') ?: '3306';
+ $dbUser = getenv('DB_USER') ?: 'root';
+diff --git a/deploy/eks/kustomization.yaml b/deploy/eks/kustomization.yaml
+index 8228500..7795a48 100644
+--- a/deploy/eks/kustomization.yaml
++++ b/deploy/eks/kustomization.yaml
+@@ -3,6 +3,7 @@ kind: Kustomization
+ namespace: it-hub-eks
+ resources:
+   - ../../k8s
++  - storageclass.yaml
+ patches:
+   - target:
+       kind: Deployment
+diff --git a/deploy/eks/rendered.yaml b/deploy/eks/rendered.yaml
+index 6348e5a..1ca6446 100644
+--- a/deploy/eks/rendered.yaml
++++ b/deploy/eks/rendered.yaml
+@@ -1,3 +1,14 @@
++apiVersion: storage.k8s.io/v1
++kind: StorageClass
++metadata:
++  annotations:
++    storageclass.kubernetes.io/is-default-class: "true"
++  name: gp3
++parameters:
++  type: gp3
++provisioner: ebs.csi.aws.com
++volumeBindingMode: WaitForFirstConsumer
++---
+ apiVersion: v1
+ data:
+   DB_NAME: ithub_marocain
+@@ -75,7 +86,7 @@ spec:
+         envFrom:
+         - configMapRef:
+             name: it-hub-config
+-        image: 346057105689.dkr.ecr.eu-north-1.amazonaws.com/it-hub-ma-dev:demo
++        image: example.invalid/it-hub-ma:demo
+         imagePullPolicy: IfNotPresent
+         livenessProbe:
+           httpGet:
+diff --git a/event_details.php b/event_details.php
+index 5939a83..c0cec21 100644
+--- a/event_details.php
++++ b/event_details.php
+@@ -122,6 +122,7 @@ include 'includes/header.php';
+                     </div>
+ 
+                     <form action="api/register_event.php" method="POST" id="registrationForm">
++<?= csrf_field() ?>
+                         <input type="hidden" name="event_id" value="<?= $event_id ?>">
+                         <div class="mb-3">
+                             <label class="form-label text-neon small">FULL NAME</label>
+@@ -172,6 +173,7 @@ include 'includes/header.php';
+                 method: 'POST',
+                 headers: {
+                     'Content-Type': 'application/json',
++                    'X-CSRF-Token': '<?= $_SESSION['csrf_token'] ?>',
+                 },
+                 body: JSON.stringify({
+                     event_id: eventId,
+diff --git a/includes/csrf.php b/includes/csrf.php
+new file mode 100644
+index 0000000..a6cee9c
+--- /dev/null
++++ b/includes/csrf.php
+@@ -0,0 +1,20 @@
++<?php
++if (session_status() !== PHP_SESSION_ACTIVE) {
++    session_start();
++}
++if (empty($_SESSION['csrf_token'])) {
++    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
++}
++
++function csrf_field(): string
++{
++    return '<input type="hidden" name="csrf_token" value="' . $_SESSION['csrf_token'] . '">';
++}
++
++if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
++    $token = $_POST['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
++    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
++        http_response_code(403);
++        exit('Invalid CSRF token. Reload the page and try again.');
++    }
++}
+diff --git a/k8s/web-probes-patch.yaml b/k8s/web-probes-patch.yaml
+index b7bb689..11e1a62 100644
+--- a/k8s/web-probes-patch.yaml
++++ b/k8s/web-probes-patch.yaml
+@@ -1,3 +1,7 @@
++apiVersion: apps/v1
++kind: Deployment
++metadata:
++  name: web
+ spec:
+   replicas: 2
+   strategy:
+diff --git a/terraform/Dockerfile.e2e b/terraform/Dockerfile.e2e
+deleted file mode 100644
+index 5ff92b9..0000000
+--- a/terraform/Dockerfile.e2e
++++ /dev/null
+@@ -1,7 +0,0 @@
+-FROM mcr.microsoft.com/playwright:v1.65.2-noble
+-WORKDIR /tests-app
+-COPY package.json package-lock.json ./
+-RUN npm ci
+-COPY playwright.config.js ./
+-COPY tests/e2e ./tests/e2e
+-CMD ["npm", "run", "test:e2e", "--", "--workers=1"]
+diff --git a/terraform/Dockerfile.e2e.dockerignore b/terraform/Dockerfile.e2e.dockerignore
+deleted file mode 100644
+index 250b219..0000000
+--- a/terraform/Dockerfile.e2e.dockerignore
++++ /dev/null
+@@ -1,7 +0,0 @@
+-**
+-!package.json
+-!package-lock.json
+-!playwright.config.js
+-!tests/
+-!tests/e2e/
+-!tests/e2e/**
+diff --git a/terraform/Jenkinsfile b/terraform/Jenkinsfile
+deleted file mode 100644
+index 48adb32..0000000
+--- a/terraform/Jenkinsfile
++++ /dev/null
+@@ -1,86 +0,0 @@
+-pipeline {
+-    agent any
+-
+-    triggers {
+-        pollSCM('H/2 * * * *')
+-    }
+-
+-    options {
+-        disableConcurrentBuilds()
+-    }
+-
+-    stages {
+-        stage('Vérifier les fichiers') {
+-            steps {
+-                sh 'test -f Dockerfile'
+-                sh 'test -f k8s/app.yaml'
+-            }
+-        }
+-
+-        stage('Analyse SonarQube') {
+-            steps {
+-                script {
+-                    def scanner = tool 'SonarScanner'
+-
+-                    withSonarQubeEnv('SonarQube') {
+-                        sh """
+-                            "${scanner}/bin/sonar-scanner" \
+-                            -Dsonar.projectKey=it-hub-ma \
+-                            -Dsonar.projectName=IT-HUB-MA \
+-                            -Dsonar.sources=. \
+-                            -Dsonar.qualitygate.wait=true \
+-                            -Dsonar.exclusions=**/vendor/**,**/node_modules/**,**/.env*,**/.git/**
+-                        """
+-                    }
+-                }
+-            }
+-        }
+-
+-        stage('Construire image Docker') {
+-            steps {
+-                sh 'docker build -t it-hub-ma:${BUILD_NUMBER} .'
+-            }
+-        }
+-
+-        stage('Vérifier PHP') {
+-            steps {
+-                sh '''
+-                    docker run --rm it-hub-ma:${BUILD_NUMBER} sh -c \
+-                    "find /var/www/html -name '*.php' -print0 | xargs -0 -r -n1 php -l"
+-                '''
+-            }
+-        }
+-        stage('Analyse sécurité Trivy') {
+-            steps {
+-                sh '''
+-                    docker run --rm \
+-                    -v /var/run/docker.sock:/var/run/docker.sock \
+-                    -v trivy-cache:/root/.cache/trivy \
+-                    aquasec/trivy:latest image \
+-                    --image-src docker \
+-                    --severity HIGH,CRITICAL \
+-                    --exit-code 0 \
+-                    it-hub-ma:${BUILD_NUMBER}
+-                '''
+-            }
+-        }
+-
+-        stage('Tests E2E Playwright') {
+-            steps {
+-                sh 'sh ci/run-e2e.sh'
+-            }
+-        }
+-
+-        stage('Déployer Kubernetes') {
+-            steps {
+-                sh '''
+-                    kubectl --kubeconfig=/var/jenkins_home/kubeconfig-local \
+-                      set image deployment/web web=it-hub-ma:${BUILD_NUMBER} -n it-hub
+-
+-                    kubectl --kubeconfig=/var/jenkins_home/kubeconfig-local \
+-                      rollout status deployment/web -n it-hub --timeout=180s
+-                '''
+-            }
+-        }
+-    }
+-}
+diff --git a/terraform/ci/run-e2e.sh b/terraform/ci/run-e2e.sh
+deleted file mode 100644
+index 11841a0..0000000
+--- a/terraform/ci/run-e2e.sh
++++ /dev/null
+@@ -1,65 +0,0 @@
+-#!/bin/sh
+-set -eu
+-set +x
+-
+-# Each run has its own network, containers and disposable MySQL storage.
+-id=$(cut -c1-12 /proc/sys/kernel/random/uuid)
+-prefix="ithub-e2e-$id"
+-web_image="it-hub-ma:${BUILD_NUMBER:?BUILD_NUMBER is required}"
+-test_image="it-hub-e2e:$BUILD_NUMBER"
+-
+-cleanup() {
+-    docker rm -f -v "$prefix-tests" "$prefix-web" "$prefix-db" >/dev/null 2>&1 || true
+-    docker network rm "$prefix" >/dev/null 2>&1 || true
+-}
+-trap cleanup EXIT
+-trap 'exit 130' INT
+-trap 'exit 143' TERM
+-
+-docker build -f Dockerfile.e2e -t "$test_image" .
+-
+-DB_NAME=ithub_marocain
+-DB_USER=ithub_e2e
+-DB_PASSWORD=$(cat /proc/sys/kernel/random/uuid)
+-MYSQL_ROOT_PASSWORD=$(cat /proc/sys/kernel/random/uuid)
+-ADMIN_USERNAME=e2e-admin
+-ADMIN_PASSWORD=$(cat /proc/sys/kernel/random/uuid)
+-MYSQL_DATABASE=$DB_NAME
+-MYSQL_USER=$DB_USER
+-MYSQL_PASSWORD=$DB_PASSWORD
+-export DB_NAME DB_USER DB_PASSWORD MYSQL_ROOT_PASSWORD MYSQL_DATABASE MYSQL_USER MYSQL_PASSWORD ADMIN_USERNAME ADMIN_PASSWORD
+-
+-docker network create "$prefix" >/dev/null
+-docker create --name "$prefix-db" --network "$prefix" --network-alias db \
+-    -e MYSQL_DATABASE -e MYSQL_USER -e MYSQL_PASSWORD -e MYSQL_ROOT_PASSWORD mysql:8.0 >/dev/null
+-docker cp schema.sql "$prefix-db:/docker-entrypoint-initdb.d/01-schema.sql"
+-docker cp schema_users.sql "$prefix-db:/docker-entrypoint-initdb.d/02-schema-users.sql"
+-docker cp sample_events.sql "$prefix-db:/docker-entrypoint-initdb.d/03-sample-events.sql"
+-docker start "$prefix-db" >/dev/null
+-
+-ready=0
+-for i in $(seq 1 90); do
+-    if docker exec "$prefix-db" sh -c 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" --silent' >/dev/null 2>&1; then
+-        ready=1
+-        break
+-    fi
+-    sleep 2
+-done
+-if [ "$ready" != 1 ]; then echo 'MySQL did not become ready'; exit 1; fi
+-
+-docker run -d --name "$prefix-web" --network "$prefix" --network-alias web \
+-    -e DB_HOST=db -e DB_PORT=3306 -e DB_NAME -e DB_USER -e DB_PASSWORD \
+-    -e ADMIN_USERNAME -e ADMIN_PASSWORD "$web_image" >/dev/null
+-
+-ready=0
+-for i in $(seq 1 60); do
+-    if docker exec "$prefix-web" php -r 'exit(@file_get_contents("http://127.0.0.1/") === false ? 1 : 0);' >/dev/null 2>&1; then
+-        ready=1
+-        break
+-    fi
+-    sleep 2
+-done
+-if [ "$ready" != 1 ]; then echo 'Web application did not become ready'; exit 1; fi
+-
+-docker run --rm --name "$prefix-tests" --ipc=host --network "$prefix" -e APP_BASE_URL=http://web \
+-    -e E2E_DISPOSABLE_DB=1 -e ADMIN_USERNAME -e ADMIN_PASSWORD "$test_image"
+diff --git a/tests/e2e/admin-event-management.spec.js b/tests/e2e/admin-event-management.spec.js
+index 613460f..472b68e 100644
+--- a/tests/e2e/admin-event-management.spec.js
++++ b/tests/e2e/admin-event-management.spec.js
+@@ -36,6 +36,6 @@ test('an administrator can create, edit, and delete an event', async ({ page })
+     await expect(row).toHaveCount(1);
+ 
+     page.on('dialog', dialog => dialog.accept());
+-    await row.locator('a.btn-outline-danger').click();
++    await row.locator('button.btn-outline-danger').click();
+     await expect(page.locator('tr').filter({ hasText: updatedTitle })).toHaveCount(0);
+ });

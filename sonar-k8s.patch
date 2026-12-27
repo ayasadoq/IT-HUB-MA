@@ -1,0 +1,151 @@
+diff --git a/deploy/eks/rendered.yaml b/deploy/eks/rendered.yaml
+index 1ca6446..4833e65 100644
+--- a/deploy/eks/rendered.yaml
++++ b/deploy/eks/rendered.yaml
+@@ -59,6 +59,7 @@ spec:
+       labels:
+         app: web
+     spec:
++      automountServiceAccountToken: false
+       containers:
+       - env:
+         - name: DB_HOST
+@@ -107,9 +108,11 @@ spec:
+         resources:
+           limits:
+             cpu: 500m
++            ephemeral-storage: 512Mi
+             memory: 256Mi
+           requests:
+             cpu: 50m
++            ephemeral-storage: 64Mi
+             memory: 64Mi
+ ---
+ apiVersion: apps/v1
+@@ -128,6 +131,7 @@ spec:
+       labels:
+         app: mysql
+     spec:
++      automountServiceAccountToken: false
+       containers:
+       - env:
+         - name: MYSQL_DATABASE
+@@ -163,6 +167,15 @@ spec:
+               --silent
+           initialDelaySeconds: 20
+           periodSeconds: 5
++        resources:
++          limits:
++            cpu: "1"
++            ephemeral-storage: 2Gi
++            memory: 1Gi
++          requests:
++            cpu: 100m
++            ephemeral-storage: 256Mi
++            memory: 384Mi
+         volumeMounts:
+         - mountPath: /var/lib/mysql
+           name: mysql-data
+diff --git a/deploy/eks/web-probes.yaml b/deploy/eks/web-probes.yaml
+index 84115f4..05867ab 100644
+--- a/deploy/eks/web-probes.yaml
++++ b/deploy/eks/web-probes.yaml
+@@ -5,6 +5,7 @@ metadata:
+ spec:
+   template:
+     spec:
++      automountServiceAccountToken: false
+       containers:
+         - name: web
+           readinessProbe:
+@@ -22,5 +23,5 @@ spec:
+             periodSeconds: 15
+             timeoutSeconds: 3
+           resources:
+-            requests: {cpu: 50m, memory: 64Mi}
+-            limits: {cpu: 500m, memory: 256Mi}
++            requests: {cpu: 50m, memory: 64Mi, ephemeral-storage: 64Mi}
++            limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 512Mi}
+diff --git a/k8s/app.yaml b/k8s/app.yaml
+index 67b8940..5b7d454 100644
+--- a/k8s/app.yaml
++++ b/k8s/app.yaml
+@@ -38,9 +38,13 @@ spec:
+       labels:
+         app: mysql
+     spec:
++      automountServiceAccountToken: false
+       containers:
+         - name: mysql
+           image: mysql:8.0
++          resources:
++            requests: {cpu: 100m, memory: 384Mi, ephemeral-storage: 256Mi}
++            limits: {cpu: "1", memory: 1Gi, ephemeral-storage: 2Gi}
+           ports:
+             - containerPort: 3306
+ 
+@@ -132,10 +136,14 @@ spec:
+       labels:
+         app: web
+     spec:
++      automountServiceAccountToken: false
+       containers:
+         - name: web
+           image: it-hub-ma:local
+           imagePullPolicy: Never
++          resources:
++            requests: {cpu: 50m, memory: 64Mi, ephemeral-storage: 64Mi}
++            limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 512Mi}
+ 
+           ports:
+             - containerPort: 80
+diff --git a/k8s/mysql-backup.yaml b/k8s/mysql-backup.yaml
+index 9bd9c75..f5edc9b 100644
+--- a/k8s/mysql-backup.yaml
++++ b/k8s/mysql-backup.yaml
+@@ -27,6 +27,7 @@ spec:
+       template:
+         spec:
+           restartPolicy: OnFailure
++          automountServiceAccountToken: false
+           containers:
+             - name: backup
+               image: mysql:8.0
+@@ -58,8 +59,8 @@ spec:
+                 - name: backups
+                   mountPath: /backups
+               resources:
+-                requests: {cpu: 50m, memory: 64Mi}
+-                limits: {cpu: 500m, memory: 256Mi}
++                requests: {cpu: 50m, memory: 64Mi, ephemeral-storage: 64Mi}
++                limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 512Mi}
+               securityContext:
+                 allowPrivilegeEscalation: false
+                 seccompProfile: {type: RuntimeDefault}
+diff --git a/k8s/web-probes-patch.yaml b/k8s/web-probes-patch.yaml
+index 11e1a62..9fd67f1 100644
+--- a/k8s/web-probes-patch.yaml
++++ b/k8s/web-probes-patch.yaml
+@@ -11,6 +11,7 @@ spec:
+       maxSurge: 1
+   template:
+     spec:
++      automountServiceAccountToken: false
+       containers:
+         - name: web
+           readinessProbe:
+@@ -28,12 +29,8 @@ spec:
+             periodSeconds: 15
+             timeoutSeconds: 3
+           resources:
+-            requests:
+-              cpu: 50m
+-              memory: 64Mi
+-            limits:
+-              cpu: 500m
+-              memory: 256Mi
++            requests: {cpu: 50m, memory: 64Mi, ephemeral-storage: 64Mi}
++            limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 512Mi}
+           securityContext:
+             allowPrivilegeEscalation: false
+             seccompProfile:
