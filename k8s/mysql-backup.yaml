@@ -27,6 +27,7 @@ spec:
       template:
         spec:
           restartPolicy: OnFailure
+          automountServiceAccountToken: false
           containers:
             - name: backup
               image: mysql:8.0
@@ -58,8 +59,8 @@ spec:
                 - name: backups
                   mountPath: /backups
               resources:
-                requests: {cpu: 50m, memory: 64Mi}
-                limits: {cpu: 500m, memory: 256Mi}
+                requests: {cpu: 50m, memory: 64Mi, ephemeral-storage: 64Mi}
+                limits: {cpu: 500m, memory: 256Mi, ephemeral-storage: 512Mi}
               securityContext:
                 allowPrivilegeEscalation: false
                 seccompProfile: {type: RuntimeDefault}

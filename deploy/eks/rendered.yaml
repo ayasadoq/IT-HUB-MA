@@ -59,6 +59,7 @@ spec:
       labels:
         app: web
     spec:
+      automountServiceAccountToken: false
       containers:
       - env:
         - name: DB_HOST
@@ -107,9 +108,11 @@ spec:
         resources:
           limits:
             cpu: 500m
+            ephemeral-storage: 512Mi
             memory: 256Mi
           requests:
             cpu: 50m
+            ephemeral-storage: 64Mi
             memory: 64Mi
 ---
 apiVersion: apps/v1
@@ -128,6 +131,7 @@ spec:
       labels:
         app: mysql
     spec:
+      automountServiceAccountToken: false
       containers:
       - env:
         - name: MYSQL_DATABASE
@@ -163,6 +167,15 @@ spec:
               --silent
           initialDelaySeconds: 20
           periodSeconds: 5
+        resources:
+          limits:
+            cpu: "1"
+            ephemeral-storage: 2Gi
+            memory: 1Gi
+          requests:
+            cpu: 100m
+            ephemeral-storage: 256Mi
+            memory: 384Mi
         volumeMounts:
         - mountPath: /var/lib/mysql
           name: mysql-data
