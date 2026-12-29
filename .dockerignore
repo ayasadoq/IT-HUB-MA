@@ -24,3 +24,5 @@ Dockerfile.e2e*
 **/*.tfvars*
 Jenkinsfile
 deploy/
+*.patch
+Dashboard*.json

@@ -59,6 +59,12 @@ flowchart LR
 
 Le pipeline s’arrête si le Quality Gate, le lint, les tests ou le déploiement échouent, ou si Trivy trouve une CVE critique corrigeable.
 
+L’image Jenkins (Docker CLI et `kubectl` inclus) se construit depuis le dépôt :
+
+```bash
+docker build -t it-hub-jenkins ./jenkins-local
+```
+
 ## Kubernetes local
 
 Prérequis : un cluster Docker Desktop, les CRD de Prometheus Operator, le namespace `it-hub`, le Secret `it-hub-secrets` et la ConfigMap `mysql-init`.
@@ -121,6 +127,6 @@ docs/ diagrams/       Documentation et schémas
 - [ ] Ajouter un accès web sur EKS (Ingress)
 - [ ] Partager les sessions PHP entre les pods (Redis, par exemple)
 - [x] Fixer la version de Trivy
-- [ ] Versionner la construction de l’image Jenkins
+- [x] Versionner la construction de l’image Jenkins
 - [ ] Externaliser et chiffrer les sauvegardes
 - [x] Supprimer les fichiers dupliqués dans `terraform/`
