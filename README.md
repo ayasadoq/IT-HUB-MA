@@ -118,7 +118,7 @@ Les CRD de Prometheus Operator doivent être installés sur le cluster local.
 
 ## AWS
 
-Terraform crée le VPC, le cluster EKS, le dépôt ECR et une identité IAM réservée à Jenkins. L’application et MySQL ont été déployés manuellement une première fois le 26/12/2026 dans `it-hub-eks`. Les étapes ECR et EKS du pipeline restent à valider sur le cluster réel.
+Terraform crée le VPC, le cluster EKS, le dépôt ECR et une identité IAM réservée à Jenkins. Le 29/12/2026, le build Jenkins #27 a publié l’image `27-a99447b` dans ECR et l’a déployée sur EKS. La reprise d’un pod web a été vérifiée par le pipeline. Un compte et un billet créés sur EKS ont été retrouvés après la suppression du pod MySQL.
 
 La procédure complète est dans [docs/aws-demo-plan.md](docs/aws-demo-plan.md).
 
@@ -142,9 +142,9 @@ docs/ diagrams/       Documentation et schémas
 - [x] Exclure les fichiers DevOps de l’image web (`.dockerignore`)
 - [x] Ajouter une protection CSRF
 - [x] Appliquer les manifestes Kubernetes depuis le pipeline
-- [x] Publier dans ECR et déployer sur EKS depuis Jenkins (à valider sur AWS)
+- [x] Publier dans ECR et déployer sur EKS depuis Jenkins
 - [x] Archiver les rapports de sécurité et le SBOM
-- [ ] Valider sur AWS le pilote de volumes EBS (configuré)
+- [x] Valider sur AWS le pilote de volumes EBS et la persistance MySQL
 - [ ] Ajouter un accès web sur EKS (Ingress)
 - [ ] Partager les sessions PHP entre les pods (Redis, par exemple)
 - [x] Fixer la version de Trivy

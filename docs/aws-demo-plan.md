@@ -62,7 +62,7 @@ OVERLAY=eks sh ci/with-eks.sh sh ci/deploy-kubernetes.sh
 
 ## État
 
-Le 26/12/2026, l’image a été publiée dans ECR et l’application déployée avec MySQL (pods Running, volume gp3 lié). La livraison par Jenkins, la persistance après suppression du pod MySQL et la supervision sur EKS restent à valider.
+Le 26/12/2026, l’image a été publiée dans ECR et l’application déployée avec MySQL (pods Running, volume gp3 lié). Le 29/12/2026, le build Jenkins #27 a livré la version `27-a99447b` sur EKS. Un compte et un billet de test ont été conservés après la suppression du pod MySQL. La supervision sur EKS n’est pas déployée.
 
 ## Fin de la démonstration
 
