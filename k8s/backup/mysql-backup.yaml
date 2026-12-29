@@ -37,6 +37,11 @@ spec:
                   file="/backups/backup-$(date -u +%Y%m%dT%H%M%SZ).sql"
                   trap 'rm -f "$file.tmp"' EXIT
                   export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+                  # Après un redémarrage du cluster, attendre MySQL jusqu’à cinq minutes.
+                  for attempt in $(seq 1 60); do
+                    mysqladmin ping -h db -uroot --silent && break
+                    sleep 5
+                  done
                   mysqldump -h db -uroot --single-transaction --no-tablespaces --set-gtid-purged=OFF --routines --events --triggers "$MYSQL_DATABASE" > "$file.tmp"
                   test -s "$file.tmp"
                   mv "$file.tmp" "$file"
