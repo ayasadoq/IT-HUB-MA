@@ -13,6 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($adminUsername !== false && $adminPassword !== false
         && hash_equals($adminUsername, $username)
         && hash_equals($adminPassword, $password)) {
+        session_regenerate_id(true);
         $_SESSION['admin_logged_in'] = true;
         header("Location: dashboard.php");
         exit;

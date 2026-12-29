@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$Image,
-    [string]$Output = (Join-Path $PSScriptRoot 'rendered.yaml')
+    [string]$Output = (Join-Path $PSScriptRoot 'rendered.local.yaml')
 )
 
 $ErrorActionPreference = 'Stop'

@@ -113,6 +113,8 @@ metadata:
   namespace: it-hub
 spec:
   type: NodePort
+  # Les sessions PHP sont locales à chaque pod : garder un visiteur sur le même pod.
+  sessionAffinity: ClientIP
   selector:
     app: web
   ports:

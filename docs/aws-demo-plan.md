@@ -2,14 +2,14 @@
 
 ## Budget indicatif
 
-Région eu-north-1, un nœud t3.medium, un NAT et un cluster EKS en support standard. Les tarifs et les durées réelles peuvent varier.
+Région eu-north-1, un nœud c7i-flex.large, un NAT et un cluster EKS en support standard. Les tarifs et les durées réelles peuvent varier.
 
 | Poste | Tarif indicatif | 6 heures |
 | --- | ---: | ---: |
 | EKS | 0,10 $/h | 0,60 $ |
-| EC2 t3.medium Linux | 0,0432 $/h | 0,26 $ |
+| EC2 c7i-flex.large Linux | à relever dans le calculateur AWS | à calculer |
 | NAT Gateway | 0,046 $/h | 0,28 $ |
-| Sous-total | | 1,14 $ |
+| Sous-total hors EC2 | | 0,88 $ |
 
 Ajouter EBS, IPv4, trafic NAT, transfert, registre, journaux et éventuels services supplémentaires. Prévoir une marge et consulter le calculateur AWS avant création. Le budget cible de 25 $ ne constitue pas un plafond automatique.
 
@@ -19,7 +19,7 @@ Sources https://aws.amazon.com/eks/pricing/ et https://aws.amazon.com/vpc/pricin
 
 Le plan Terraform crée le réseau, EKS, un groupe de nœuds et un dépôt d’images. Le rendu Kubernetes se trouve dans `deploy/eks`. L’image `example.invalid/it-hub-ma:demo` est un emplacement à remplacer par l’image publiée dans le dépôt créé. Le namespace `it-hub-eks`, les paramètres de base et la ConfigMap `mysql-init` doivent être préparés avant déploiement.
 
-Le stockage persistant EKS nécessite un pilote de volumes fonctionnel et une classe de stockage adaptée. Le déploiement applicatif, le monitoring et la publication d’image restent à valider sur le cluster réel.
+Le stockage persistant EKS nécessite un pilote de volumes fonctionnel et une classe de stockage adaptée. Le 26/12/2026, l’image a été publiée dans ECR et l’application déployée avec MySQL (pods Running, volume gp3 lié). La persistance après suppression du pod MySQL et la supervision sur EKS restent à valider.
 
 ## Démonstration
 

@@ -1,6 +1,6 @@
 # IT Hub Marocain 🇲🇦
 
-Plateforme web qui centralise les événements tech au Maroc, avec une chaîne DevOps : Docker, Jenkins, Kubernetes, supervision et préparation AWS.
+Plateforme web qui centralise les événements tech au Maroc, avec une chaîne DevOps : Docker, Jenkins, Kubernetes, supervision et déploiement de démonstration sur AWS.
 
 ## Fonctionnalités
 
@@ -17,7 +17,7 @@ Plateforme web qui centralise les événements tech au Maroc, avec une chaîne D
 | CI/CD | Jenkins, SonarQube, Trivy, Playwright |
 | Orchestration | Kubernetes, Kustomize |
 | Supervision | Prometheus, Grafana, Alertmanager |
-| Cloud (préparé) | Terraform, AWS EKS et ECR |
+| Cloud | Terraform, AWS EKS et ECR |
 
 ## Démarrage rapide
 
@@ -65,6 +65,7 @@ Prérequis : un cluster Docker Desktop, les CRD de Prometheus Operator, le names
 
 - Web : Deployment à 2 répliques après application du patch, exposé sur le NodePort `30080`.
 - Base : StatefulSet MySQL avec volume persistant.
+- Sessions : `sessionAffinity: ClientIP` garde chaque visiteur sur le même pod, car les sessions PHP sont locales à chaque pod.
 - Santé : `/health/live.php` (serveur) et `/health/ready.php` (base de données).
 - En cas d’échec d’un déploiement, `ci/deploy-kubernetes.sh` restaure la version précédente du web.
 
@@ -75,9 +76,9 @@ Prérequis : un cluster Docker Desktop, les CRD de Prometheus Operator, le names
 - Sauvegarde MySQL chaque jour à 02 h UTC, conservée 7 jours.
 - Test de restauration : `./ci/test-mysql-recovery.ps1`
 
-## AWS (non déployé)
+## AWS
 
-Le dossier `terraform/` prépare un VPC, un cluster EKS et un dépôt ECR. Les manifestes sont dans `deploy/eks/`.
+Le dossier `terraform/` crée un VPC, un cluster EKS et un dépôt ECR. Les manifestes sont dans `deploy/eks/`. L’application et MySQL ont été déployés dans le namespace `it-hub-eks` le 26/12/2026 : pods Running et volume gp3 lié. La persistance après suppression du pod MySQL reste à valider.
 
 ```bash
 cd terraform
@@ -85,6 +86,17 @@ terraform init
 terraform validate
 terraform plan    # session AWS requise
 ```
+
+Après création du namespace, du Secret `it-hub-secrets` et de la ConfigMap `mysql-init` :
+
+```powershell
+./deploy/eks/render.ps1 -Image "<depot-ecr>:<tag>"
+kubectl config current-context    # doit être le cluster EKS
+kubectl apply -f deploy/eks/rendered.local.yaml
+kubectl port-forward service/web 8088:80 -n it-hub-eks
+```
+
+`rendered.local.yaml` contient le numéro de compte AWS et n’est pas versionné.
 
 > ⚠️ `terraform apply` crée des ressources payantes. Vérifier le budget avant.
 
@@ -107,6 +119,7 @@ docs/ diagrams/       Documentation et schémas
 - [x] Appliquer `k8s/app.yaml` depuis le pipeline
 - [ ] Valider sur AWS le pilote de volumes EBS (configuré)
 - [ ] Ajouter un accès web sur EKS (Ingress)
+- [ ] Partager les sessions PHP entre les pods (Redis, par exemple)
 - [x] Fixer la version de Trivy
 - [ ] Versionner la construction de l’image Jenkins
 - [ ] Externaliser et chiffrer les sauvegardes
