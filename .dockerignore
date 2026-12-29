@@ -23,6 +23,6 @@ Dockerfile.e2e*
 **/*.tfplan
 **/*.tfvars*
 Jenkinsfile
-deploy/
-*.patch
-Dashboard*.json
+monitoring/
+reports/
+sonar-project.properties

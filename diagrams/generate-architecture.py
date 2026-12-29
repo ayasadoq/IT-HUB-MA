@@ -1,11 +1,11 @@
 from pathlib import Path
 from html import escape
 
-parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1120" viewBox="0 0 1500 1120">', '''
+parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1300" viewBox="0 0 1500 1300">', '''
 <defs>
   <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#577089"/></marker>
 </defs>
-<rect width="1500" height="1120" fill="#101c2c"/>
+<rect width="1500" height="1300" fill="#101c2c"/>
 <g font-family="Segoe UI,Arial,sans-serif">
 ''']
 
@@ -29,13 +29,13 @@ def arrow(points, dashed=False):
     parts.append(f'<polyline points="{coords}" fill="none" stroke="#7892ac" stroke-width="2" marker-end="url(#arrow)"{dash}/>')
 
 label(35, 43, "IT-HUB-MA  /  Architecture DevOps", 32, "#ffffff", 700)
-label(35, 72, "Environnement local · livraison, exécution, supervision et reprise", 17)
+label(35, 72, "Livraison, exécution locale, supervision, reprise et cloud AWS", 17)
 band(92, 220, "01  Livraison continue", "Jenkins orchestre les contrôles avant la mise à jour du cluster.", "#61b5ff")
-for x,w,t,d in [(55,190,"GitHub","Branche surveillée"),(275,190,"Jenkins","Polling SCM"),(495,220,"SonarQube","Quality Gate"),(745,210,"Docker + PHP","Build et lint"),(985,205,"Trivy","Rapport informatif"),(1220,220,"Playwright","E2E + MySQL isolé")]:
+for x,w,t,d in [(55,190,"GitHub","Branche surveillée"),(275,190,"Jenkins","Polling SCM"),(495,220,"SonarQube","Quality Gate"),(745,210,"Docker + PHP","Build et lint"),(985,205,"Trivy","CVE bloquantes + SBOM"),(1220,220,"Playwright","E2E + MySQL isolé")]:
     box(x,165,w,t,d,"#61b5ff")
 for a,b in [(245,275),(465,495),(715,745),(955,985),(1190,1220)]:
     arrow([(a,199),(b,199)])
-label(56, 275, "Déploiement après contrôles bloquants · image locale et patch Kubernetes", 15)
+label(56, 275, "Déploiement après contrôles bloquants · image <build>-<commit> et variante Kustomize", 15)
 band(340, 280, "02  Exécution Kubernetes", "Namespace it-hub · services, configuration, stockage persistant.", "#59d6a0")
 for x,w,t,d in [(55,165,"Utilisateur","Navigateur"),(250,190,"Service web","NodePort 30080"),(470,225,"Deployment web","PHP / Apache"),(725,165,"Service db","DNS interne"),(920,235,"StatefulSet db","MySQL 8.0"),(1185,255,"PVC MySQL","Volume persistant")]:
     box(x,425,w,t,d,"#59d6a0")
@@ -61,5 +61,10 @@ for x,w,t,d in [(55,280,"Script PowerShell","mysqldump transactionnel"),(390,300
     box(x,980,w,t,d,"#ffc875")
 for a,b in [(335,390),(690,745),(1065,1120)]:
     arrow([(a,1014),(b,1014)])
+band(1110, 170, "05  Livraison AWS (sur demande)", "Infrastructure Terraform · même image que le cluster local.", "#ff9f6e")
+for x,w,t,d in [(55,250,"Terraform","VPC, EKS, ECR, IAM"),(360,250,"Jenkins","DEPLOY_EKS activé"),(665,250,"Amazon ECR","Tags immuables"),(970,220,"Amazon EKS","Namespace it-hub-eks"),(1240,200,"Volume EBS","MySQL · gp3")]:
+    box(x,1190,w,t,d,"#ff9f6e")
+for a,b in [(610,665),(915,970),(1190,1240)]:
+    arrow([(a,1224),(b,1224)])
 parts.append('</g></svg>')
 Path(__file__).with_name('architecture-it-hub-ma.svg').write_text(''.join(parts), encoding='utf-8')

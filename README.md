@@ -43,7 +43,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Trois parcours sont couverts : compte utilisateur, inscription à un événement et gestion par l’administrateur.
+Six tests couvrent le compte utilisateur, l’inscription à un événement, la gestion par l’administrateur, le jeton CSRF, les en-têtes de sécurité et l’accès à l’administration.
 
 ## Pipeline CI/CD
 
@@ -51,13 +51,33 @@ Jenkins surveille le dépôt environ toutes les deux minutes.
 
 ```mermaid
 flowchart LR
-    A[GitHub] --> B[SonarQube] --> C[Build Docker] --> D[Lint PHP] --> E[Trivy]
-    E --> F[Playwright] --> G[Test du rollback] --> H{Staging activé ?}
-    H -- oui --> I[Staging] --> J[Kubernetes]
+    A[GitHub] --> B[Scripts, manifestes, secrets] --> C[SonarQube]
+    C --> D[Build Docker] --> E[Apache et PHP] --> F[Trivy + SBOM] --> G[Playwright]
+    G --> H{Staging ?}
+    H -- oui --> I[Staging + reprise] --> J[Kubernetes local]
     H -- non --> J
+    J --> K{AWS ?}
+    K -- oui --> L[Amazon ECR] --> M[Amazon EKS] --> N[Tests de reprise]
 ```
 
-Le pipeline s’arrête si le Quality Gate, le lint, les tests ou le déploiement échouent, ou si Trivy trouve une CVE critique corrigeable.
+| Étape | Rôle | Bloquante |
+| --- | --- | --- |
+| Scripts et manifestes | Syntaxe, rendu Kustomize, simulation du rollback | Oui |
+| Secrets | Recherche de secrets dans le code | Oui |
+| Configuration | Analyse de Docker, Kubernetes et Terraform | Non, rapport |
+| SonarQube | Quality Gate | Oui |
+| Trivy | CVE de l’image et inventaire SBOM | Oui, si CVE critique corrigeable |
+| Playwright | Tests dans un réseau et une base temporaires | Oui |
+| Déploiement | Rollout, contrôles HTTP, retour arrière automatique | Oui |
+
+Chaque image porte un tag unique `<build>-<commit>`. Les rapports (Trivy, SBOM, Playwright, manifestes) sont archivés dans Jenkins.
+
+| Paramètre Jenkins | Défaut | Effet |
+| --- | --- | --- |
+| `ENABLE_STAGING` | non | Déploie d’abord dans `it-hub-staging` |
+| `DEPLOY_LOCAL` | oui | Déploie sur Docker Desktop |
+| `DEPLOY_EKS` | non | Publie dans ECR et déploie sur EKS |
+| `RUN_RESILIENCE_TESTS` | non | Supprime un pod web puis `db-0` et vérifie la reprise |
 
 L’image Jenkins (Docker CLI et `kubectl` inclus) se construit depuis le dépôt :
 
@@ -65,44 +85,42 @@ L’image Jenkins (Docker CLI et `kubectl` inclus) se construit depuis le dépô
 docker build -t it-hub-jenkins ./jenkins-local
 ```
 
-## Kubernetes local
+## Kubernetes
 
-Prérequis : un cluster Docker Desktop, les CRD de Prometheus Operator, le namespace `it-hub`, le Secret `it-hub-secrets` et la ConfigMap `mysql-init`.
+Les manifestes communs sont dans `k8s/base`. Chaque environnement ne contient que ses différences.
 
-- Web : Deployment à 2 répliques après application du patch, exposé sur le NodePort `30080`.
+| Variante | Namespace | Différences |
+| --- | --- | --- |
+| `k8s/overlays/local` | `it-hub` | NodePort `30080`, sauvegarde quotidienne |
+| `k8s/overlays/staging` | `it-hub-staging` | Aucune |
+| `k8s/overlays/eks` | `it-hub-eks` | Sous-dossier du volume EBS |
+
+Préparer un namespace (Secret créé depuis `.env`, scripts SQL et StorageClass sur EKS) :
+
+```powershell
+./ci/bootstrap-namespace.ps1 -Context docker-desktop -Namespace it-hub
+```
+
+- Web : deux répliques, mise à jour progressive, une réplique toujours disponible.
 - Base : StatefulSet MySQL avec volume persistant.
 - Sessions : `sessionAffinity: ClientIP` garde chaque visiteur sur le même pod, car les sessions PHP sont locales à chaque pod.
 - Santé : `/health/live.php` (serveur) et `/health/ready.php` (base de données).
-- En cas d’échec d’un déploiement, `ci/deploy-kubernetes.sh` restaure la version précédente du web.
 
 ## Supervision et sauvegarde
 
 - Alertes : web ou base indisponible, redémarrage de conteneur, disponibilité des répliques sous 99 %.
+- Dashboard Grafana à importer : `monitoring/grafana/it-hub-ma-dashboard.json`
 - Notifications par e-mail : `./ci/configure-alertmanager.ps1 -Apply`
 - Sauvegarde MySQL chaque jour à 02 h UTC, conservée 7 jours.
 - Test de restauration : `./ci/test-mysql-recovery.ps1`
 
+Les CRD de Prometheus Operator doivent être installés sur le cluster local.
+
 ## AWS
 
-Le dossier `terraform/` crée un VPC, un cluster EKS et un dépôt ECR. Les manifestes sont dans `deploy/eks/`. L’application et MySQL ont été déployés dans le namespace `it-hub-eks` le 26/12/2026 : pods Running et volume gp3 lié. La persistance après suppression du pod MySQL reste à valider.
+Terraform crée le VPC, le cluster EKS, le dépôt ECR et une identité IAM réservée à Jenkins. L’application et MySQL ont été déployés manuellement une première fois le 26/12/2026 dans `it-hub-eks`. Les étapes ECR et EKS du pipeline restent à valider sur le cluster réel.
 
-```bash
-cd terraform
-terraform init
-terraform validate
-terraform plan    # session AWS requise
-```
-
-Après création du namespace, du Secret `it-hub-secrets` et de la ConfigMap `mysql-init` :
-
-```powershell
-./deploy/eks/render.ps1 -Image "<depot-ecr>:<tag>"
-kubectl config current-context    # doit être le cluster EKS
-kubectl apply -f deploy/eks/rendered.local.yaml
-kubectl port-forward service/web 8088:80 -n it-hub-eks
-```
-
-`rendered.local.yaml` contient le numéro de compte AWS et n’est pas versionné.
+La procédure complète est dans [docs/aws-demo-plan.md](docs/aws-demo-plan.md).
 
 > ⚠️ `terraform apply` crée des ressources payantes. Vérifier le budget avant.
 
@@ -112,7 +130,8 @@ kubectl port-forward service/web 8088:80 -n it-hub-eks
 admin/ auth/ api/     Pages et points d’entrée PHP
 config/ includes/     Configuration et gabarits
 ci/                   Scripts du pipeline
-k8s/  deploy/         Manifestes Kubernetes
+k8s/                  Manifestes Kubernetes (base et environnements)
+monitoring/           Règles Prometheus et dashboard Grafana
 terraform/            Infrastructure AWS
 tests/e2e/            Tests Playwright
 docs/ diagrams/       Documentation et schémas
@@ -120,9 +139,11 @@ docs/ diagrams/       Documentation et schémas
 
 ## Améliorations prévues
 
-- [x] Exclure `Jenkinsfile` et `deploy/` de l’image web (`.dockerignore`)
+- [x] Exclure les fichiers DevOps de l’image web (`.dockerignore`)
 - [x] Ajouter une protection CSRF
-- [x] Appliquer `k8s/app.yaml` depuis le pipeline
+- [x] Appliquer les manifestes Kubernetes depuis le pipeline
+- [x] Publier dans ECR et déployer sur EKS depuis Jenkins (à valider sur AWS)
+- [x] Archiver les rapports de sécurité et le SBOM
 - [ ] Valider sur AWS le pilote de volumes EBS (configuré)
 - [ ] Ajouter un accès web sur EKS (Ingress)
 - [ ] Partager les sessions PHP entre les pods (Redis, par exemple)

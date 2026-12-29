@@ -16,11 +16,13 @@ module.exports = defineConfig({
     testDir: './tests/e2e',
     fullyParallel: false,
     globalTeardown: './tests/e2e/global-teardown.js',
-    reporter: 'list',
+    reporter: [['list'], ['html', { open: 'never' }]],
     use: {
         baseURL: process.env.APP_BASE_URL || `http://127.0.0.1:${process.env.APP_PORT || 8080}`,
         browserName: 'chromium',
         channel: 'chromium',
-        headless: true
+        headless: true,
+        screenshot: 'only-on-failure',
+        trace: 'retain-on-failure'
     }
 });

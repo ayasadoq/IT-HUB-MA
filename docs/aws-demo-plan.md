@@ -17,15 +17,56 @@ Sources https://aws.amazon.com/eks/pricing/ et https://aws.amazon.com/vpc/pricin
 
 ## Préparation
 
-Le plan Terraform crée le réseau, EKS, un groupe de nœuds et un dépôt d’images. Le rendu Kubernetes se trouve dans `deploy/eks`. L’image `example.invalid/it-hub-ma:demo` est un emplacement à remplacer par l’image publiée dans le dépôt créé. Le namespace `it-hub-eks`, les paramètres de base et la ConfigMap `mysql-init` doivent être préparés avant déploiement.
+1. Vérifier le budget, puis l’adresse IP publique autorisée dans `terraform/terraform.tfvars`.
+2. Examiner puis appliquer le plan Terraform :
 
-Le stockage persistant EKS nécessite un pilote de volumes fonctionnel et une classe de stockage adaptée. Le 26/12/2026, l’image a été publiée dans ECR et l’application déployée avec MySQL (pods Running, volume gp3 lié). La persistance après suppression du pod MySQL et la supervision sur EKS restent à valider.
+```powershell
+cd terraform
+terraform init
+terraform validate
+terraform plan -out=eks.tfplan
+terraform apply eks.tfplan
+cd ..
+```
 
-## Démonstration
+3. Préparer le namespace :
 
-1. Vérifier le budget, la région et la durée autorisée avant toute création.
-2. Refaire un plan Terraform et examiner toutes les actions.
-3. Après autorisation explicite, créer l’infrastructure, publier l’image et préparer le cluster.
-4. Vérifier les pods, les sondes HTTP et la persistance MySQL.
-5. Sauvegarder les résultats de la démonstration, puis supprimer les ressources créées avec Terraform après vérification du plan de destruction.
-6. Vérifier la disparition des ressources et surveiller la facturation. Les ressources créées hors Terraform peuvent rester facturées.
+```powershell
+aws eks update-kubeconfig --name it-hub-ma-dev --region eu-north-1
+./ci/bootstrap-namespace.ps1 -Context (kubectl config current-context) -Namespace it-hub-eks
+```
+
+4. Créer une clé d’accès pour l’utilisateur IAM `it-hub-ma-dev-jenkins` dans la console AWS. L’enregistrer dans Jenkins comme identifiant « Username with password », avec l’ID `aws-it-hub`. Ne jamais l’écrire dans un fichier du projet.
+
+## Déploiement par le pipeline
+
+Dans Jenkins, choisir « Build with Parameters », puis activer `DEPLOY_EKS` et `RUN_RESILIENCE_TESTS`. Le pipeline teste l’image, la publie dans ECR, la déploie sur EKS, puis vérifie la reprise du web et la persistance de MySQL.
+
+Accès à l’application :
+
+```powershell
+kubectl port-forward service/web 8088:80 -n it-hub-eks
+```
+
+Ouvrir ensuite <http://localhost:8088>.
+
+## Déploiement manuel de secours
+
+Depuis Git Bash, avec une session AWS ouverte et une image locale déjà construite :
+
+```bash
+export IMAGE_TAG=<tag>
+sh ci/publish-ecr.sh
+OVERLAY=eks sh ci/with-eks.sh sh ci/deploy-kubernetes.sh
+```
+
+## État
+
+Le 26/12/2026, l’image a été publiée dans ECR et l’application déployée avec MySQL (pods Running, volume gp3 lié). La livraison par Jenkins, la persistance après suppression du pod MySQL et la supervision sur EKS restent à valider.
+
+## Fin de la démonstration
+
+1. Révoquer la clé d’accès de Jenkins dans la console AWS. Sans cela, Terraform ne peut pas supprimer l’utilisateur.
+2. Supprimer le namespace `it-hub-eks` : la base est effacée. Attendre la disparition du volume EBS.
+3. Vérifier puis lancer la destruction avec `terraform plan -destroy` et `terraform destroy`. Les images ECR sont supprimées aussi.
+4. Contrôler la disparition des ressources et surveiller la facturation.

@@ -41,6 +41,22 @@ module "eks" {
   endpoint_public_access_cidrs             = var.eks_public_access_cidrs
   enable_cluster_creator_admin_permissions = true
 
+  # Jenkins peut seulement modifier le namespace de l'application.
+  access_entries = {
+    jenkins = {
+      principal_arn = aws_iam_user.jenkins.arn
+      policy_associations = {
+        edit = {
+          policy_arn = "arn:aws:eks::aws:cluster-access-policy/AmazonEKSEditPolicy"
+          access_scope = {
+            type       = "namespace"
+            namespaces = [var.application_namespace]
+          }
+        }
+      }
+    }
+  }
+
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.private_subnets
 
@@ -66,20 +82,4 @@ module "eks" {
       desired_size       = 1
     }
   }
-}
-resource "aws_iam_role" "ebs_csi" {
-  name = "${local.name}-ebs-csi"
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Service = "pods.eks.amazonaws.com" }
-      Action    = ["sts:AssumeRole", "sts:TagSession"]
-    }]
-  })
-}
-
-resource "aws_iam_role_policy_attachment" "ebs_csi" {
-  role       = aws_iam_role.ebs_csi.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonEBSCSIDriverPolicyV2"
 }

@@ -2,7 +2,7 @@
 
 ## Sécurité
 
-Trivy produit un rapport HIGH/CRITICAL puis bloque le pipeline pour les vulnérabilités CRITICAL disposant d’un correctif. Les vulnérabilités sans correctif restent visibles dans le rapport. L’image utilise une mise à jour des paquets Debian pendant sa construction. Le cache Docker peut conserver une couche ancienne. Reconstruire périodiquement avec `--no-cache` et réévaluer les résultats.
+Avant la construction, Trivy recherche des secrets dans le code (bloquant) et contrôle la configuration Docker, Kubernetes et Terraform (rapport). Après la construction, il produit un inventaire SBOM et un rapport HIGH/CRITICAL puis bloque le pipeline pour les vulnérabilités CRITICAL disposant d’un correctif. Les vulnérabilités sans correctif restent visibles dans le rapport. L’image utilise une mise à jour des paquets Debian pendant sa construction. Le cache Docker peut conserver une couche ancienne. Reconstruire périodiquement avec `--no-cache` et réévaluer les résultats.
 
 ## Sauvegardes et disponibilité
 
@@ -16,6 +16,14 @@ La règle Prometheus enregistre le ratio de répliques web disponibles sur les r
 
 ## Staging et test de panne
 
-Le paramètre Jenkins `ENABLE_STAGING` est désactivé par défaut. Avant de l’activer, créer le namespace `it-hub-staging`, provisionner un Secret `it-hub-secrets` avec des identifiants propres à staging et créer la ConfigMap `mysql-init` avec les scripts SQL d’initialisation. Vérifier les ressources et quotas disponibles. Le PVC MySQL de staging est distinct de celui de production.
+Le paramètre Jenkins `ENABLE_STAGING` est désactivé par défaut. Avant de l’activer, préparer un fichier d’environnement propre à staging, puis lancer `./ci/bootstrap-namespace.ps1 -Context docker-desktop -Namespace it-hub-staging -EnvFile <fichier>`. Vérifier les ressources et quotas disponibles. Le PVC MySQL de staging est distinct de celui de production.
 
 Avec le paramètre activé, Jenkins déploie et vérifie staging avant de poursuivre vers le Deployment local principal. Le test de reprise supprime un seul pod web de staging après confirmation de deux répliques prêtes et attend le retour de deux pods prêts. Les manifestes restent à valider sur un cluster de staging provisionné. Sans activation, la livraison directe locale reste possible.
+
+## Tests de reprise après déploiement
+
+`RUN_RESILIENCE_TESTS` supprime un pod web et attend le retour de deux répliques. Il supprime ensuite `db-0`, vérifie qu’un nouveau pod est créé et compare le nombre d’événements, d’utilisateurs et d’inscriptions. L’application est indisponible pendant le redémarrage de MySQL.
+
+## Points acceptés
+
+Trivy signale aussi l’absence de système de fichiers en lecture seule et l’exécution en root des images Apache et MySQL. Ces points restent dans le rapport et ne bloquent pas la livraison.

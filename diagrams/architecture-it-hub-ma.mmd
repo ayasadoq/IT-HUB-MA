@@ -1,10 +1,12 @@
 flowchart TB
   subgraph CI["Livraison continue"]
     G[GitHub] --> J[Jenkins]
+    J --> C0[Scripts, manifestes, secrets]
     J --> S[SonarQube Quality Gate]
     J --> B[Build Docker et contrôle PHP]
-    B --> T[Trivy rapport informatif]
+    B --> T[Trivy CVE bloquantes et SBOM]
     T --> E[Playwright E2E / MySQL temporaire]
+    C0 --> D
     S --> D[Déploiement Kubernetes]
     E --> D
   end
@@ -24,6 +26,9 @@ flowchart TB
     Rules[PrometheusRule projet] --> M
   end
   K -->|métriques kubelet et kube-state-metrics| M
+  subgraph AWS["AWS sur demande · Terraform"]
+    D -->|DEPLOY_EKS| ECR[Amazon ECR] --> EKS[Amazon EKS · it-hub-eks] --> EBS[Volume EBS MySQL]
+  end
   subgraph Recovery["Reprise locale"]
     Backup[Script mysqldump] --> File[Archive SQL protégée]
     File --> Restore[Pod MySQL temporaire]

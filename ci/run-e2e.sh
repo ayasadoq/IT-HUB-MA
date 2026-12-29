@@ -5,10 +5,14 @@ set +x
 # Each run has its own network, containers and disposable MySQL storage.
 id=$(cut -c1-12 /proc/sys/kernel/random/uuid)
 prefix="ithub-e2e-$id"
-web_image="it-hub-ma:${BUILD_NUMBER:?BUILD_NUMBER is required}"
-test_image="it-hub-e2e:$BUILD_NUMBER"
+web_image="it-hub-ma:${IMAGE_TAG:?IMAGE_TAG is required}"
+test_image="it-hub-e2e:$IMAGE_TAG"
+
+reports=${REPORTS_DIR:-reports}
+mkdir -p "$reports"
 
 cleanup() {
+    docker cp "$prefix-tests:/tests-app/playwright-report" "$reports/" >/dev/null 2>&1 || true
     docker rm -f -v "$prefix-tests" "$prefix-web" "$prefix-db" >/dev/null 2>&1 || true
     docker network rm "$prefix" >/dev/null 2>&1 || true
 }
@@ -38,7 +42,7 @@ docker cp sample_events.sql "$prefix-db:/docker-entrypoint-initdb.d/03-sample-ev
 docker start "$prefix-db" >/dev/null
 
 ready=0
-for i in $(seq 1 90); do
+for _ in $(seq 1 90); do
     if docker exec "$prefix-db" sh -c 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" --silent' >/dev/null 2>&1; then
         ready=1
         break
@@ -52,7 +56,7 @@ docker run -d --name "$prefix-web" --network "$prefix" --network-alias web \
     -e ADMIN_USERNAME -e ADMIN_PASSWORD "$web_image" >/dev/null
 
 ready=0
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
     if docker exec "$prefix-web" php -r 'exit(@file_get_contents("http://127.0.0.1/") === false ? 1 : 0);' >/dev/null 2>&1; then
         ready=1
         break
@@ -61,5 +65,5 @@ for i in $(seq 1 60); do
 done
 if [ "$ready" != 1 ]; then echo 'Web application did not become ready'; exit 1; fi
 
-docker run --rm --name "$prefix-tests" --ipc=host --network "$prefix" -e APP_BASE_URL=http://web \
+docker run --name "$prefix-tests" --ipc=host --network "$prefix" -e APP_BASE_URL=http://web \
     -e E2E_DISPOSABLE_DB=1 -e ADMIN_USERNAME -e ADMIN_PASSWORD "$test_image"

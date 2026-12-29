@@ -13,3 +13,9 @@ variable "eks_public_access_cidrs" {
   type        = list(string)
   default     = []
 }
+
+variable "application_namespace" {
+  description = "Namespace Kubernetes que Jenkins peut mettre à jour."
+  type        = string
+  default     = "it-hub-eks"
+}
