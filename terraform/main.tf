@@ -75,6 +75,10 @@ module "eks" {
 
   eks_managed_node_groups = {
     web = {
+      # Version fixée : une mise à jour remplacerait le nœud et déplacerait MySQL.
+      use_latest_ami_release_version = false
+      ami_release_version            = "1.35.12-20261220"
+
       kubernetes_version = "1.35"
       instance_types     = ["c7i-flex.large"]
       min_size           = 1
