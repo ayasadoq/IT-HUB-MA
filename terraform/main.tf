@@ -83,7 +83,9 @@ module "eks" {
       instance_types     = ["c7i-flex.large"]
       min_size           = 1
       max_size           = 2
-      desired_size       = 1
+      # Utilisé à la création seulement : le module ignore ensuite ce réglage.
+      # Pour le changer sur un cluster existant : aws eks update-nodegroup-config.
+      desired_size = 2
     }
   }
 }

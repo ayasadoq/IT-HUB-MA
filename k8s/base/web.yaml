@@ -43,6 +43,16 @@ spec:
         app: web
     spec:
       automountServiceAccountToken: false
+      # Un pod web par nœud si possible. Avec un seul nœud, les deux pods démarrent quand même.
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app: web
+          matchLabelKeys:
+            - pod-template-hash
       containers:
         - name: web
           # Le dépôt et le tag sont définis par ci/deploy-kubernetes.sh.

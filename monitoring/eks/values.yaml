@@ -1,0 +1,19 @@
+# Réglages de kube-prometheus-stack pour Amazon EKS.
+# AWS gère ces composants : Prometheus ne peut pas les interroger et créerait de fausses alertes.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+# Sur EKS, kube-proxy expose ses mesures seulement à l'intérieur du nœud.
+kubeProxy:
+  enabled: false
+
+# Démonstration : les mesures sont gardées 24 heures et perdues si le pod est recréé.
+prometheus:
+  prometheusSpec:
+    retention: 24h
+    resources:
+      requests: {cpu: 100m, memory: 512Mi}
+      limits: {memory: 1Gi}

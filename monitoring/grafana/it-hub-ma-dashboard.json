@@ -40,7 +40,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (pod) (container_memory_working_set_bytes{namespace=\"it-hub\",pod!=\"\"})",
+          "expr": "max by (pod) (container_memory_working_set_bytes{namespace=~\"it-hub(-eks)?\",pod!=\"\"})",
           "legendFormat": "{{pod}}"
         }
       ],
@@ -73,7 +73,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "max by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"it-hub\",pod!=\"\"}[5m]))",
+          "expr": "max by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"it-hub(-eks)?\",pod!=\"\"}[5m]))",
           "legendFormat": "{{pod}}"
         }
       ],
@@ -106,7 +106,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (pod) (kube_pod_container_status_restarts_total{namespace=\"it-hub\"})",
+          "expr": "sum by (pod) (kube_pod_container_status_restarts_total{namespace=~\"it-hub(-eks)?\"})",
           "legendFormat": "{{pod}}"
         }
       ],

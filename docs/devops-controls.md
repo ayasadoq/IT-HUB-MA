@@ -8,7 +8,7 @@ Avant la construction, Trivy recherche des secrets dans le code (bloquant) et co
 
 Le pipeline applique un CronJob MySQL quotidien à 02 h UTC selon le fuseau du contrôleur, avec un PVC dédié et une rétention locale de sept jours. Vérifier les jobs avec `kubectl get jobs,cronjobs,pvc -n it-hub`. Le stockage local reste dépendant du nœud et doit être protégé. Prévoir une copie chiffrée hors du cluster et tester régulièrement la restauration.
 
-Le web demande deux répliques et utilise les sondes HTTP. Docker Desktop reste un environnement à nœud unique. MySQL reste mono-instance.
+Le web demande deux répliques et utilise les sondes HTTP. Docker Desktop reste un environnement à nœud unique. Sur EKS, deux nœuds peuvent accueillir chacun un pod web, dans deux zones. MySQL reste mono-instance : son disque EBS est lié à une seule zone.
 
 ## Objectif de disponibilité
 
