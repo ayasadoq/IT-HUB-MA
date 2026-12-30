@@ -2,7 +2,7 @@
 
 ## Sécurité
 
-Avant la construction, Trivy recherche des secrets dans le code (bloquant) et contrôle la configuration Docker, Kubernetes et Terraform (rapport). Après la construction, il produit un inventaire SBOM et un rapport HIGH/CRITICAL puis bloque le pipeline pour les vulnérabilités CRITICAL disposant d’un correctif. Les vulnérabilités sans correctif restent visibles dans le rapport. L’image utilise une mise à jour des paquets Debian pendant sa construction. Le cache Docker peut conserver une couche ancienne. Reconstruire périodiquement avec `--no-cache` et réévaluer les résultats.
+Avant la construction, Trivy recherche des secrets dans le code (bloquant) et contrôle la configuration Docker, Kubernetes et Terraform (rapport). Après la construction, il produit un inventaire SBOM et un rapport HIGH/CRITICAL puis bloque le pipeline pour les vulnérabilités CRITICAL disposant d’un correctif. Les vulnérabilités sans correctif restent visibles dans le rapport. L’image utilise une mise à jour des paquets Debian pendant sa construction. Jenkins transmet la date du jour à la construction (`SECURITY_UPDATES`) : la couche des mises à jour est donc refaite au moins une fois par jour, au lieu de venir du cache Docker.
 
 ## Sauvegardes et disponibilité
 

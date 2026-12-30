@@ -1,6 +1,10 @@
 FROM php:8.3-apache
 
-RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
+# Jenkins passe la date du jour : les correctifs Debian sont repris au moins une fois par jour.
+# Sans cette valeur, Docker réutiliserait une ancienne couche de son cache.
+ARG SECURITY_UPDATES=none
+RUN echo "Mises à jour de sécurité : ${SECURITY_UPDATES}" \
+    && apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 
 RUN docker-php-ext-install pdo_mysql && a2enmod headers
 

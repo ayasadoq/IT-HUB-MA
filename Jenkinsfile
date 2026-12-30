@@ -71,6 +71,7 @@ pipeline {
             steps {
                 sh '''
                     docker build --pull \
+                      --build-arg SECURITY_UPDATES="$(date -u +%Y-%m-%d)" \
                       --label org.opencontainers.image.revision="$(git rev-parse HEAD)" \
                       --label org.opencontainers.image.version="$IMAGE_TAG" \
                       -t "it-hub-ma:$IMAGE_TAG" .
