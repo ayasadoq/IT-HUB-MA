@@ -6,9 +6,17 @@ RUN docker-php-ext-install pdo_mysql && a2enmod headers
 
 COPY docker/apache/000-default.conf /etc/apache2/sites-available/000-default.conf
 COPY docker/php/it-hub.ini /usr/local/etc/php/conf.d/it-hub.ini
-COPY . /var/www/html
 
-RUN rm -rf /var/www/html/docker
+# Seuls les fichiers de l'application sont copiés dans l'image.
+WORKDIR /var/www/html
+COPY about.php event_details.php events.php index.php ticket.php ./
+COPY admin ./admin
+COPY api ./api
+COPY assets ./assets
+COPY auth ./auth
+COPY config ./config
+COPY health ./health
+COPY includes ./includes
 
 EXPOSE 80
 

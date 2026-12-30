@@ -26,9 +26,9 @@ $total_revenue = $pdo->query("SELECT SUM(e.price) FROM events e JOIN registratio
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Registrations | IT Hub Marocain</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous">
 </head>
 
 <body class="bg-black">
@@ -100,11 +100,13 @@ $total_revenue = $pdo->query("SELECT SUM(e.price) FROM events e JOIN registratio
                 <div class="card bg-dark border-secondary p-3 mb-4">
                     <div class="row g-3">
                         <div class="col-md-6">
+                            <label for="searchInput" class="visually-hidden">Search registrations</label>
                             <input type="text" id="searchInput"
                                 class="form-control bg-black text-white border-secondary"
                                 placeholder="Search by name, email, or ticket code...">
                         </div>
                         <div class="col-md-3">
+                            <label for="eventFilter" class="visually-hidden">Filter by event</label>
                             <select id="eventFilter" class="form-select bg-black text-white border-secondary">
                                 <option value="">All Events</option>
                                 <?php

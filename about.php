@@ -194,13 +194,13 @@ include 'includes/header.php';
             <div class="col-lg-10">
                 <!-- FAQ Item 1 -->
                 <div class="faq-item p-4 rounded mb-3">
-                    <div class="faq-question d-flex justify-content-between align-items-center" onclick="toggleFAQ(1)">
-                        <h5 class="text-white mb-0">
+                    <button type="button" class="faq-question d-flex justify-content-between align-items-center w-100 bg-transparent border-0 p-0 text-start" onclick="toggleFAQ(1)" aria-expanded="false" aria-controls="answer-1">
+                        <span class="h5 text-white mb-0">
                             <i class="fas fa-question-circle text-neon me-2"></i>
                             How do I register for an event?
-                        </h5>
+                        </span>
                         <i class="fas fa-chevron-down text-neon" id="icon-1"></i>
-                    </div>
+                    </button>
                     <div class="faq-answer mt-3" id="answer-1">
                         <p class="text-white-50 ps-4">
                             Simply browse our events page, select the event you're interested in, and click the
@@ -214,13 +214,13 @@ include 'includes/header.php';
 
                 <!-- FAQ Item 2 -->
                 <div class="faq-item p-4 rounded mb-3">
-                    <div class="faq-question d-flex justify-content-between align-items-center" onclick="toggleFAQ(2)">
-                        <h5 class="text-white mb-0">
+                    <button type="button" class="faq-question d-flex justify-content-between align-items-center w-100 bg-transparent border-0 p-0 text-start" onclick="toggleFAQ(2)" aria-expanded="false" aria-controls="answer-2">
+                        <span class="h5 text-white mb-0">
                             <i class="fas fa-question-circle text-neon me-2"></i>
                             What payment methods do you accept?
-                        </h5>
+                        </span>
                         <i class="fas fa-chevron-down text-neon" id="icon-2"></i>
-                    </div>
+                    </button>
                     <div class="faq-answer mt-3" id="answer-2">
                         <p class="text-white-50 ps-4">
                             We accept various payment methods including credit/debit cards, bank transfers, and mobile
@@ -233,13 +233,13 @@ include 'includes/header.php';
 
                 <!-- FAQ Item 3 -->
                 <div class="faq-item p-4 rounded mb-3">
-                    <div class="faq-question d-flex justify-content-between align-items-center" onclick="toggleFAQ(3)">
-                        <h5 class="text-white mb-0">
+                    <button type="button" class="faq-question d-flex justify-content-between align-items-center w-100 bg-transparent border-0 p-0 text-start" onclick="toggleFAQ(3)" aria-expanded="false" aria-controls="answer-3">
+                        <span class="h5 text-white mb-0">
                             <i class="fas fa-question-circle text-neon me-2"></i>
                             Can I get a refund if I can't attend?
-                        </h5>
+                        </span>
                         <i class="fas fa-chevron-down text-neon" id="icon-3"></i>
-                    </div>
+                    </button>
                     <div class="faq-answer mt-3" id="answer-3">
                         <p class="text-white-50 ps-4">
                             Refund policies vary by event. Generally, cancellations made 7+ days before the event are
@@ -253,13 +253,13 @@ include 'includes/header.php';
 
                 <!-- FAQ Item 4 -->
                 <div class="faq-item p-4 rounded mb-3">
-                    <div class="faq-question d-flex justify-content-between align-items-center" onclick="toggleFAQ(4)">
-                        <h5 class="text-white mb-0">
+                    <button type="button" class="faq-question d-flex justify-content-between align-items-center w-100 bg-transparent border-0 p-0 text-start" onclick="toggleFAQ(4)" aria-expanded="false" aria-controls="answer-4">
+                        <span class="h5 text-white mb-0">
                             <i class="fas fa-question-circle text-neon me-2"></i>
                             Do you offer student discounts?
-                        </h5>
+                        </span>
                         <i class="fas fa-chevron-down text-neon" id="icon-4"></i>
-                    </div>
+                    </button>
                     <div class="faq-answer mt-3" id="answer-4">
                         <p class="text-white-50 ps-4">
                             Yes! Many of our events offer special student pricing. Students can enjoy discounts ranging
@@ -273,13 +273,13 @@ include 'includes/header.php';
 
                 <!-- FAQ Item 5 -->
                 <div class="faq-item p-4 rounded mb-3">
-                    <div class="faq-question d-flex justify-content-between align-items-center" onclick="toggleFAQ(5)">
-                        <h5 class="text-white mb-0">
+                    <button type="button" class="faq-question d-flex justify-content-between align-items-center w-100 bg-transparent border-0 p-0 text-start" onclick="toggleFAQ(5)" aria-expanded="false" aria-controls="answer-5">
+                        <span class="h5 text-white mb-0">
                             <i class="fas fa-question-circle text-neon me-2"></i>
                             How can I become a speaker or sponsor?
-                        </h5>
+                        </span>
                         <i class="fas fa-chevron-down text-neon" id="icon-5"></i>
-                    </div>
+                    </button>
                     <div class="faq-answer mt-3" id="answer-5">
                         <p class="text-white-50 ps-4">
                             We're always looking for passionate speakers and supportive sponsors! Please contact us at
@@ -294,13 +294,13 @@ include 'includes/header.php';
 
                 <!-- FAQ Item 6 -->
                 <div class="faq-item p-4 rounded mb-3">
-                    <div class="faq-question d-flex justify-content-between align-items-center" onclick="toggleFAQ(6)">
-                        <h5 class="text-white mb-0">
+                    <button type="button" class="faq-question d-flex justify-content-between align-items-center w-100 bg-transparent border-0 p-0 text-start" onclick="toggleFAQ(6)" aria-expanded="false" aria-controls="answer-6">
+                        <span class="h5 text-white mb-0">
                             <i class="fas fa-question-circle text-neon me-2"></i>
                             Where are events typically held?
-                        </h5>
+                        </span>
                         <i class="fas fa-chevron-down text-neon" id="icon-6"></i>
-                    </div>
+                    </button>
                     <div class="faq-answer mt-3" id="answer-6">
                         <p class="text-white-50 ps-4">
                             Our events are held across major cities in Morocco including Casablanca, Rabat, Marrakech,
@@ -356,7 +356,8 @@ include 'includes/header.php';
         const answer = document.getElementById(`answer-${id}`);
         const icon = document.getElementById(`icon-${id}`);
 
-        answer.classList.toggle('active');
+        const open = answer.classList.toggle('active');
+        document.querySelector(`[aria-controls="answer-${id}"]`).setAttribute('aria-expanded', String(open));
 
         if (answer.classList.contains('active')) {
             icon.classList.remove('fa-chevron-down');
@@ -367,9 +368,11 @@ include 'includes/header.php';
         }
     }
 
-    // GSAP Animations
-    gsap.from("#about-text", { duration: 1, x: -100, opacity: 0, ease: "power3.out" });
-    gsap.to(".tech-circle-big", { rotation: 360, duration: 20, repeat: -1, ease: "linear" });
+    // GSAP est chargé dans le pied de page : attendre la fin du chargement.
+    document.addEventListener('DOMContentLoaded', () => {
+        gsap.from("#about-text", { duration: 1, x: -100, opacity: 0, ease: "power3.out" });
+        gsap.to(".tech-circle-big", { rotation: 360, duration: 20, repeat: -1, ease: "linear" });
+    });
 </script>
 
 <?php include 'includes/footer.php'; ?>
