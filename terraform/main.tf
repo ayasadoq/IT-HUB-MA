@@ -60,6 +60,19 @@ module "eks" {
   vpc_id     = module.vpc.vpc_id
   subnet_ids = module.vpc.private_subnets
 
+  # Le module ouvre les ports 1025 à 65535 entre les nœuds, mais pas le port 80 du site.
+  # Sans cette règle, un pod web est injoignable depuis l'autre nœud.
+  node_security_group_additional_rules = {
+    ingress_self_web = {
+      description = "Pods web entre les noeuds"
+      protocol    = "tcp"
+      from_port   = 80
+      to_port     = 80
+      type        = "ingress"
+      self        = true
+    }
+  }
+
   addons = {
     vpc-cni                = { before_compute = true }
     kube-proxy             = {}
