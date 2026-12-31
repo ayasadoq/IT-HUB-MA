@@ -1,0 +1,38 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: it-hub-ma-application
+  namespace: it-hub-eks
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: it-hub-ma.application
+      rules:
+        - alert: ITHubWebUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="it-hub-eks",deployment="web"} < kube_deployment_spec_replicas{namespace="it-hub-eks",deployment="web"}
+          for: 2m
+          labels:
+            severity: critical
+            project: it-hub-ma
+          annotations:
+            summary: "IT-HUB-MA web replicas unavailable"
+            description: "The web deployment has fewer available replicas than requested for two minutes."
+        - alert: ITHubDatabaseUnavailable
+          expr: kube_statefulset_status_replicas_ready{namespace="it-hub-eks",statefulset="db"} < kube_statefulset_replicas{namespace="it-hub-eks",statefulset="db"}
+          for: 2m
+          labels:
+            severity: critical
+            project: it-hub-ma
+          annotations:
+            summary: "IT-HUB-MA database replica unavailable"
+            description: "The database StatefulSet has fewer ready replicas than requested for two minutes."
+        - alert: ITHubContainerRestarts
+          expr: sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total{namespace="it-hub-eks"}[5m])) > 0
+          for: 1m
+          labels:
+            severity: warning
+            project: it-hub-ma
+          annotations:
+            summary: "IT-HUB-MA container restarted in {{ $labels.pod }}"
+            description: "A container in this pod restarted within the last five minutes."

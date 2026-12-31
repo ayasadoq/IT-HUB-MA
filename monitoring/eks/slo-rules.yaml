@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: it-hub-ma-slo
+  namespace: it-hub-eks
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: it-hub-ma.slo
+      rules:
+        - record: it_hub_ma:web_available_ratio
+          expr: |
+            kube_deployment_status_replicas_available{namespace="it-hub-eks",deployment="web"}
+            / clamp_min(kube_deployment_spec_replicas{namespace="it-hub-eks",deployment="web"}, 1)
+        - alert: ITHubWebAvailabilityLow
+          expr: avg_over_time(it_hub_ma:web_available_ratio[1h]) < 0.99
+          for: 5m
+          labels:
+            severity: warning
+            project: it-hub-ma
+          annotations:
+            summary: "Web availability below the 99% objective"
+            description: "Average available replica ratio over one hour is below 99%."

@@ -13,6 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($adminUsername !== false && $adminPassword !== false
         && hash_equals($adminUsername, $username)
         && hash_equals($adminPassword, $password)) {
+        session_regenerate_id(true);
         $_SESSION['admin_logged_in'] = true;
         header("Location: dashboard.php");
         exit;
@@ -28,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login | IT Hub Marocain</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 
@@ -46,14 +47,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
 
                 <form method="POST">
+<?= csrf_field() ?>
                     <div class="mb-3 text-start">
-                        <label class="text-neon small">USERNAME</label>
-                        <input type="text" name="username"
+                        <label for="field-username" class="text-neon small">USERNAME</label>
+                        <input id="field-username" type="text" name="username"
                             class="form-control bg-black text-white border-secondary rounded-0" placeholder="admin">
                     </div>
                     <div class="mb-4 text-start">
-                        <label class="text-neon small">PASSWORD</label>
-                        <input type="password" name="password"
+                        <label for="field-password" class="text-neon small">PASSWORD</label>
+                        <input id="field-password" type="password" name="password"
                             class="form-control bg-black text-white border-secondary rounded-0" placeholder="••••••••">
                     </div>
                     <button type="submit" class="btn btn-neon w-100 fw-bold">AUTHENTICATE</button>

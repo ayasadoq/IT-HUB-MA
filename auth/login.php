@@ -19,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($admin && password_verify($password, $admin['password_hash'])) {
         // Admin login successful
         $is_admin = true;
+        session_regenerate_id(true);
         $_SESSION['admin_logged_in'] = true;
         $_SESSION['admin_id'] = $admin['id'];
         $_SESSION['admin_username'] = $admin['username'];
@@ -33,6 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($user && password_verify($password, $user['password_hash'])) {
         // User login successful
+        session_regenerate_id(true);
         $_SESSION['user_logged_in'] = true;
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['user_name'] = $user['full_name'];
@@ -51,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <title>Login | IT Hub Marocain</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 
@@ -69,15 +71,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?php endif; ?>
 
                 <form method="POST">
+<?= csrf_field() ?>
                     <div class="mb-3">
-                        <label class="text-neon small">USERNAME / EMAIL</label>
-                        <input type="text" name="email"
+                        <label for="field-email" class="text-neon small">USERNAME / EMAIL</label>
+                        <input id="field-email" type="text" name="email"
                             class="form-control bg-black text-white border-secondary rounded-0" 
                             placeholder="admin or user@example.com" required>
                     </div>
                     <div class="mb-4">
-                        <label class="text-neon small">PASSWORD</label>
-                        <input type="password" name="password"
+                        <label for="field-password" class="text-neon small">PASSWORD</label>
+                        <input id="field-password" type="password" name="password"
                             class="form-control bg-black text-white border-secondary rounded-0" required>
                     </div>
                     <button type="submit" class="btn btn-neon w-100 fw-bold">ACCESS SYSTEM</button>

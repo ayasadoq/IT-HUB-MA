@@ -1,6 +1,9 @@
 const { execFileSync } = require('node:child_process');
 
 async function globalTeardown() {
+    // The CI database is isolated and removed with its container.
+    if (process.env.E2E_DISPOSABLE_DB === '1') return;
+
     const user = process.env.DB_USER;
     const password = process.env.DB_PASSWORD;
     const database = process.env.DB_NAME || 'ithub_marocain';

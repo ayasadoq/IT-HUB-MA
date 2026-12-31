@@ -36,9 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
 }
 
 // Handle Delete
-if (isset($_GET['delete'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $stmt = $pdo->prepare("DELETE FROM events WHERE id = ?");
-    $stmt->execute([$_GET['delete']]);
+    $stmt->execute([(int) $_POST['delete']]);
     header("Location: events_manage.php");
     exit;
 }
@@ -63,9 +63,9 @@ if (isset($_GET['edit'])) {
 <head>
     <meta charset="UTF-8">
     <title>Manage Events | Admin</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous">
 </head>
 
 <body class="bg-black">
@@ -133,10 +133,10 @@ if (isset($_GET['edit'])) {
                                     </td>
                                     <td>
                                         <a href="events_manage.php?edit=<?= $event['id'] ?>" class="btn btn-sm btn-outline-info me-1"><i class="fas fa-edit"></i></a>
-                                        <a href="events_manage.php?delete=<?= $event['id'] ?>"
-                                            class="btn btn-sm btn-outline-danger"
-                                            onclick="return confirm('Terminate this event protocol?')"><i
-                                                class="fas fa-trash"></i></a>
+                                        <form method="POST" class="d-inline" onsubmit="return confirm('Terminate this event protocol?')">
+<?= csrf_field() ?>
+<button type="submit" name="delete" value="<?= (int) $event['id'] ?>" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+</form>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -156,6 +156,7 @@ if (isset($_GET['edit'])) {
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                 </div>
                 <form method="POST">
+<?= csrf_field() ?>
                     <div class="modal-body">
                         <input type="hidden" name="action" value="<?= $editingEvent ? 'update_event' : 'add_event' ?>">
                         <?php if ($editingEvent): ?>
@@ -163,41 +164,41 @@ if (isset($_GET['edit'])) {
                         <?php endif; ?>
                         <div class="row">
                             <div class="col-md-6 mb-3">
-                                <label class="text-neon small">TITLE</label>
-                                <input type="text" name="title" value="<?= htmlspecialchars($editingEvent['title'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                <label for="field-title" class="text-neon small">TITLE</label>
+                                <input id="field-title" type="text" name="title" value="<?= htmlspecialchars($editingEvent['title'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                     class="form-control bg-black text-white border-secondary" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="text-neon small">CATEGORY</label>
-                                <select name="category_id" class="form-select bg-black text-white border-secondary">
+                                <label for="field-category-id" class="text-neon small">CATEGORY</label>
+                                <select id="field-category-id" name="category_id" class="form-select bg-black text-white border-secondary">
                                     <?php foreach ($categories as $cat): ?>
                                         <option value="<?= $cat['id'] ?>" <?= (int) ($editingEvent['category_id'] ?? 0) === (int) $cat['id'] ? 'selected' : '' ?>><?= htmlspecialchars($cat['name']) ?></option>
                                     <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="text-neon small">DATE & TIME</label>
-                                <input type="datetime-local" name="event_date" value="<?= $editingEvent ? date('Y-m-d\TH:i', strtotime($editingEvent['event_date'])) : '' ?>"
+                                <label for="field-event-date" class="text-neon small">DATE & TIME</label>
+                                <input id="field-event-date" type="datetime-local" name="event_date" value="<?= $editingEvent ? date('Y-m-d\TH:i', strtotime($editingEvent['event_date'])) : '' ?>"
                                     class="form-control bg-black text-white border-secondary" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="text-neon small">LOCATION</label>
-                                <input type="text" name="location" value="<?= htmlspecialchars($editingEvent['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
+                                <label for="field-location" class="text-neon small">LOCATION</label>
+                                <input id="field-location" type="text" name="location" value="<?= htmlspecialchars($editingEvent['location'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                     class="form-control bg-black text-white border-secondary" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="text-neon small">PRICE ($)</label>
-                                <input type="number" min="0" step="0.01" name="price"
+                                <label for="field-price" class="text-neon small">PRICE ($)</label>
+                                <input id="field-price" type="number" min="0" step="0.01" name="price"
                                     class="form-control bg-black text-white border-secondary" value="<?= htmlspecialchars((string) ($editingEvent['price'] ?? '0.00'), ENT_QUOTES, 'UTF-8') ?>" required>
                             </div>
                             <div class="col-md-6 mb-3">
-                                <label class="text-neon small">CAPACITY</label>
-                                <input type="number" min="1" name="max_capacity"
+                                <label for="field-max-capacity" class="text-neon small">CAPACITY</label>
+                                <input id="field-max-capacity" type="number" min="1" name="max_capacity"
                                     class="form-control bg-black text-white border-secondary" value="<?= (int) ($editingEvent['max_capacity'] ?? 100) ?>" required>
                             </div>
                             <div class="col-12 mb-3">
-                                <label class="text-neon small">DESCRIPTION</label>
-                                <textarea name="description" class="form-control bg-black text-white border-secondary"
+                                <label for="field-description" class="text-neon small">DESCRIPTION</label>
+                                <textarea id="field-description" name="description" class="form-control bg-black text-white border-secondary"
                                     rows="4"><?= htmlspecialchars($editingEvent['description'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
                             </div>
                         </div>
@@ -211,7 +212,7 @@ if (isset($_GET['edit'])) {
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-geWF76RCwLtnZ8qwWowPQNguL3RmwHVBC9FhGdlKrxdiJJigb/j/68SIy3Te4Bkz" crossorigin="anonymous"></script>
     <?php if ($editingEvent): ?>
         <script>new bootstrap.Modal(document.getElementById('eventModal')).show();</script>
     <?php endif; ?>

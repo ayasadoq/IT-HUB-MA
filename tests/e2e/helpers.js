@@ -1,7 +1,8 @@
+const { randomUUID } = require('node:crypto');
 const { expect } = require('@playwright/test');
 
 async function createAndLogin(page) {
-    const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const suffix = randomUUID();
     const user = {
         name: `E2E User ${suffix}`,
         email: `e2e-${suffix}@example.test`,

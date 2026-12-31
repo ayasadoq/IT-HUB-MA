@@ -31,25 +31,25 @@ if ($selectedCategory > 0 && !in_array($selectedCategory, array_map('intval', ar
     <div class="card bg-dark border-secondary p-4 mb-5">
         <div class="row g-3">
             <div class="col-md-3">
-                <label class="text-neon small">SEARCH</label>
+                <label for="searchQuery" class="text-neon small">SEARCH</label>
                 <input type="text" id="searchQuery" class="form-control bg-black text-white border-secondary"
                     placeholder="Event name...">
             </div>
             <div class="col-md-2">
-                <label class="text-neon small">DATE FROM</label>
+                <label for="dateFrom" class="text-neon small">DATE FROM</label>
                 <input type="date" id="dateFrom" class="form-control bg-black text-white border-secondary">
             </div>
             <div class="col-md-2">
-                <label class="text-neon small">DATE TO</label>
+                <label for="dateTo" class="text-neon small">DATE TO</label>
                 <input type="date" id="dateTo" class="form-control bg-black text-white border-secondary">
             </div>
             <div class="col-md-2">
-                <label class="text-neon small">MAX PRICE</label>
+                <label for="maxPrice" class="text-neon small">MAX PRICE</label>
                 <input type="number" id="maxPrice" class="form-control bg-black text-white border-secondary"
                     placeholder="$">
             </div>
             <div class="col-md-2">
-                <label class="text-neon small">SORT BY</label>
+                <label for="sortBy" class="text-neon small">SORT BY</label>
                 <select id="sortBy" class="form-select bg-black text-white border-secondary">
                     <option value="date">Date</option>
                     <option value="price_asc">Price (Low-High)</option>

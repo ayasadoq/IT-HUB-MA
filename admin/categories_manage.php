@@ -19,9 +19,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
 }
 
 // Handle Delete
-if (isset($_GET['delete'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['delete'])) {
     $stmt = $pdo->prepare("DELETE FROM categories WHERE id = ?");
-    $stmt->execute([$_GET['delete']]);
+    $stmt->execute([(int) $_POST['delete']]);
     header("Location: categories_manage.php");
     exit;
 }
@@ -34,9 +34,9 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
 <head>
     <meta charset="UTF-8">
     <title>Manage Categories | Admin</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" integrity="sha384-9ndCyUaIbzAi2FUVXJi0CjmCapSmO7SnpJef0486qhLnuZ2cdeRhO02iuK6FUUVM" crossorigin="anonymous" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous">
 </head>
 
 <body class="bg-black">
@@ -70,15 +70,16 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
                         <div class="card bg-dark border-neon p-3 h-100">
                             <h5 class="text-white font-display mb-3">ADD CATEGORY</h5>
                             <form method="POST">
+<?= csrf_field() ?>
                                 <input type="hidden" name="action" value="add_category">
                                 <div class="mb-3">
-                                    <label class="text-neon small">NAME</label>
-                                    <input type="text" name="name"
+                                    <label for="field-name" class="text-neon small">NAME</label>
+                                    <input id="field-name" type="text" name="name"
                                         class="form-control bg-black text-white border-secondary" required>
                                 </div>
                                 <div class="mb-3">
-                                    <label class="text-neon small">COLOR (HEX)</label>
-                                    <input type="color" name="color_hex"
+                                    <label for="field-color-hex" class="text-neon small">COLOR (HEX)</label>
+                                    <input id="field-color-hex" type="color" name="color_hex"
                                         class="form-control form-control-color bg-black border-secondary w-100"
                                         value="#FF6A00">
                                 </div>
@@ -114,10 +115,10 @@ $categories = $pdo->query("SELECT * FROM categories")->fetchAll();
                                                 </div>
                                             </td>
                                             <td>
-                                                <a href="categories_manage.php?delete=<?= $cat['id'] ?>"
-                                                    class="btn btn-sm btn-outline-danger"
-                                                    onclick="return confirm('Delete this category?')"><i
-                                                        class="fas fa-trash"></i></a>
+                                                <form method="POST" class="d-inline" onsubmit="return confirm('Delete this category?')">
+<?= csrf_field() ?>
+<button type="submit" name="delete" value="<?= (int) $cat['id'] ?>" class="btn btn-sm btn-outline-danger"><i class="fas fa-trash"></i></button>
+</form>
                                             </td>
                                         </tr>
                                     <?php endforeach; ?>

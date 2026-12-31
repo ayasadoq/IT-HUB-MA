@@ -1,68 +1,41 @@
-# IT Hub Marocain 🇲🇦💻
+# IT Hub Marocain 🇲🇦
 
-**IT Hub Marocain** is a premium, maximalist, and hyper-dynamic events platform designed to centralize and energize the tech ecosystem in Morocco. It connects tech enthusiasts with organizers through a modern, immersive web experience.
+Plateforme web qui centralise les événements tech au Maroc, avec une chaîne DevOps : Docker, Jenkins, Kubernetes, supervision et déploiement de démonstration sur AWS.
 
-## 🚀 Features
+## Fonctionnalités
 
-### For Visitors (Front-Office)
--   **Immersive Design:** "Maximalist" aesthetic with neon glows, glassmorphism, and dynamic animations (Particles.js, CSS Animations).
--   **Event Catalog:** Browse events by category (AI, Web, Cloud, etc.) with advanced filtering.
--   **Event Details:** Detailed event pages with location, price, and capacity information.
--   **Responsive:** Fully optimized for desktop and mobile devices.
+- **Visiteurs :** catalogue d’événements, recherche, filtres par catégorie, page de détail.
+- **Membres :** inscription, connexion, favoris, inscription aux événements, billets.
+- **Administrateurs :** statistiques, gestion des événements, catégories et inscriptions, export CSV.
 
-### For Users (Members)
--   **Secure Authentication:** User registration and login system.
--   **Dashboard:** Personal dashboard to track registered events and download tickets.
--   **Event Registration:** One-click registration for free and paid events.
+## Technologies
 
-### For Administrators (Back-Office)
--   **Admin Dashboard:** Real-time statistics (Total Events, Registrations, Revenue, Categories).
--   **Event Management:** Create, edit, and delete events.
--   **Category Management:** Manage event categories and their colors.
--   **Registration Management:** View all registrations and export data to CSV.
+| Domaine | Outils |
+| --- | --- |
+| Application | PHP 8.3 (PDO), MySQL 8.0, Bootstrap 5, JavaScript, Chart.js |
+| Conteneurs | Docker, Docker Compose |
+| CI/CD | Jenkins, SonarQube, Trivy, Playwright |
+| Orchestration | Kubernetes, Kustomize |
+| Supervision | Prometheus, Grafana, Alertmanager |
+| Cloud | Terraform, AWS EKS et ECR |
 
-## 🛠️ Tech Stack
+## Démarrage rapide
 
--   **Backend:** PHP 8.3 (Native / PDO)
--   **Database:** MySQL 8.0
--   **Frontend:** HTML5, CSS3 (Custom + Bootstrap 5), JavaScript (Vanilla)
--   **Libraries:**
-    -   Address Bootstrap 5 (UI Framework)
-    -   FontAwesome 6 (Icons)
-    -   Chart.js (Admin Analytics)
-    -   Google Fonts (Orbitron, Rajdhani)
+Prérequis : Docker avec Docker Compose.
 
-## ⚙️ Run with Docker (recommended)
+```bash
+cp .env.example .env    # remplacer toutes les valeurs change_me
+docker compose up -d --build
+docker compose ps
+```
 
-1. **Prepare configuration**
-    ```bash
-    cp .env.example .env
-    ```
-    In PowerShell, use `Copy-Item .env.example .env`.
-    Change every `change_me` value in `.env`. The file is ignored by Git.
+Application : <http://localhost:8080>. Administration : `/admin/login.php`, avec `ADMIN_USERNAME` et `ADMIN_PASSWORD` du fichier `.env`.
 
-2. **Build and start the application**
-    ```bash
-    docker compose build
-    docker compose up -d
-    docker compose ps
-    ```
-    Open `http://localhost:8080` (or the `APP_PORT` configured in `.env`).
+`docker compose down` arrête les services et conserve les données. L’option `-v` les supprime.
 
-3. **Administrator login**
-    Use `ADMIN_USERNAME` and `ADMIN_PASSWORD` from your local `.env` at `/admin/login.php`.
+## Tests
 
-4. **Stop the services**
-    ```bash
-    docker compose down
-    ```
-    The MySQL data remains in the `mysql_data` volume. Do not use `docker compose down -v` unless you intend to delete it.
-
-On the first start, MySQL initializes the database from `schema.sql`, `schema_users.sql`, then `sample_events.sql`. These scripts run only when the database volume is empty. The sample events are relative to the initialization date.
-
-## 🧪 Functional browser tests
-
-With the Docker services running, install the development test dependencies and Chromium once, then run the end-to-end suite:
+Avec les services démarrés (Node.js requis) :
 
 ```bash
 npm ci
@@ -70,28 +43,111 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-In PowerShell, use `npm.cmd ci`, `npx.cmd playwright install chromium`, and `npm.cmd run test:e2e`.
+Six tests couvrent le compte utilisateur, l’inscription à un événement, la gestion par l’administrateur, le jeton CSRF, les en-têtes de sécurité et l’accès à l’administration.
 
-The tests cover member registration/login/logout, event filtering/favorites/registration/ticket retrieval, and administrator event create/edit/delete. Test accounts, registrations, and test events are cleaned up afterward. Node.js is needed only for these tests; it is not part of the application container.
+## Pipeline CI/CD
 
-## ⚙️ Run without Docker
+Jenkins surveille le dépôt environ toutes les deux minutes.
 
-Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in the PHP process environment, create the database, and import the SQL files in the same order listed above. Serve the repository root with Apache/PHP and open the resulting local URL.
+```mermaid
+flowchart LR
+    A[GitHub] --> B[Scripts, manifestes, secrets] --> C[SonarQube]
+    C --> D[Build Docker] --> E[Apache et PHP] --> F[Trivy + SBOM] --> G[Playwright]
+    G --> H{Staging ?}
+    H -- oui --> I[Staging + reprise] --> J[Kubernetes local]
+    H -- non --> J
+    J --> K{AWS ?}
+    K -- oui --> L[Amazon ECR] --> M[Amazon EKS] --> N[Tests de reprise]
+```
 
-## 📂 Project Structure
+| Étape | Rôle | Bloquante |
+| --- | --- | --- |
+| Scripts et manifestes | Syntaxe, rendu Kustomize, simulation du rollback | Oui |
+| Secrets | Recherche de secrets dans le code | Oui |
+| Configuration | Analyse de Docker, Kubernetes et Terraform | Non, rapport |
+| SonarQube | Quality Gate | Oui |
+| Trivy | CVE de l’image et inventaire SBOM | Oui, si CVE critique corrigeable |
+| Playwright | Tests dans un réseau et une base temporaires | Oui |
+| Déploiement | Rollout, contrôles HTTP, retour arrière automatique | Oui |
 
--   `/admin`: Back-office panel files.
--   `/api`: AJAX endpoints and logic.
--   `/assets`: CSS, JS, and image resources.
--   `/auth`: User authentication (Login/Register).
--   `/config`: Database connection settings.
--   `/includes`: Reusable header, footer, and components.
--   `index.php`: The main landing page.
+Chaque image porte un tag unique `<build>-<commit>`. Les rapports (Trivy, SBOM, Playwright, manifestes) sont archivés dans Jenkins.
 
-## 🤝 Contributing
+| Paramètre Jenkins | Défaut | Effet |
+| --- | --- | --- |
+| `ENABLE_STAGING` | non | Déploie d’abord dans `it-hub-staging` |
+| `DEPLOY_LOCAL` | oui | Déploie sur Docker Desktop |
+| `DEPLOY_EKS` | non | Publie dans ECR et déploie sur EKS |
+| `RUN_RESILIENCE_TESTS` | non | Supprime un pod web puis `db-0` et vérifie la reprise |
 
-Contributions are welcome! Please fork the repository and submit a pull request for any enhancements.
+L’image Jenkins (Docker CLI et `kubectl` inclus) se construit depuis le dépôt :
 
-## 📄 License
+```bash
+docker build -t it-hub-jenkins ./jenkins-local
+```
 
-This project is open-source and available under the [MIT License](LICENSE).
+## Kubernetes
+
+Les manifestes communs sont dans `k8s/base`. Chaque environnement ne contient que ses différences.
+
+| Variante | Namespace | Différences |
+| --- | --- | --- |
+| `k8s/overlays/local` | `it-hub` | NodePort `30080`, sauvegarde quotidienne |
+| `k8s/overlays/staging` | `it-hub-staging` | Aucune |
+| `k8s/overlays/eks` | `it-hub-eks` | Sous-dossier du volume EBS |
+
+Préparer un namespace (Secret créé depuis `.env`, scripts SQL et StorageClass sur EKS) :
+
+```powershell
+./ci/bootstrap-namespace.ps1 -Context docker-desktop -Namespace it-hub
+```
+
+- Web : deux répliques, mise à jour progressive, une réplique toujours disponible.
+- Base : StatefulSet MySQL avec volume persistant.
+- Sessions : `sessionAffinity: ClientIP` garde chaque visiteur sur le même pod, car les sessions PHP sont locales à chaque pod.
+- Santé : `/health/live.php` (serveur) et `/health/ready.php` (base de données).
+
+## Supervision et sauvegarde
+
+- Alertes : web ou base indisponible, redémarrage de conteneur, disponibilité des répliques sous 99 %.
+- Dashboard Grafana à importer : `monitoring/grafana/it-hub-ma-dashboard.json`
+- Notifications par e-mail : `./ci/configure-alertmanager.ps1 -Apply`
+- Sauvegarde MySQL chaque jour à 02 h UTC, conservée 7 jours.
+- Test de restauration : `./ci/test-mysql-recovery.ps1`
+
+Les CRD de Prometheus Operator doivent être installés sur le cluster local.
+
+## AWS
+
+Terraform crée le VPC, le cluster EKS, le dépôt ECR et une identité IAM réservée à Jenkins. Le 29/12/2026, le build Jenkins #27 a publié l’image `27-a99447b` dans ECR et l’a déployée sur EKS. La reprise d’un pod web a été vérifiée par le pipeline. Un compte et un billet créés sur EKS ont été retrouvés après la suppression du pod MySQL.
+
+La procédure complète est dans [docs/aws-demo-plan.md](docs/aws-demo-plan.md).
+
+> ⚠️ `terraform apply` crée des ressources payantes. Vérifier le budget avant.
+
+## Structure
+
+```text
+admin/ auth/ api/     Pages et points d’entrée PHP
+config/ includes/     Configuration et gabarits
+ci/                   Scripts du pipeline
+k8s/                  Manifestes Kubernetes (base et environnements)
+monitoring/           Règles Prometheus et dashboard Grafana
+terraform/            Infrastructure AWS
+tests/e2e/            Tests Playwright
+docs/ diagrams/       Documentation et schémas
+```
+
+## Améliorations prévues
+
+- [x] Exclure les fichiers DevOps de l’image web (`.dockerignore`)
+- [x] Ajouter une protection CSRF
+- [x] Appliquer les manifestes Kubernetes depuis le pipeline
+- [x] Publier dans ECR et déployer sur EKS depuis Jenkins
+- [x] Archiver les rapports de sécurité et le SBOM
+- [x] Valider sur AWS le pilote de volumes EBS et la persistance MySQL
+- [ ] Ajouter un accès web sur EKS (Ingress)
+- [ ] Partager les sessions PHP entre les pods (Redis, par exemple)
+- [x] Fixer la version de Trivy
+- [x] Versionner la construction de l’image Jenkins
+- [ ] Externaliser et chiffrer les sauvegardes
+- [x] Supprimer les fichiers dupliqués dans `terraform/`

@@ -36,6 +36,6 @@ test('an administrator can create, edit, and delete an event', async ({ page }) 
     await expect(row).toHaveCount(1);
 
     page.on('dialog', dialog => dialog.accept());
-    await row.locator('a.btn-outline-danger').click();
+    await row.locator('button.btn-outline-danger').click();
     await expect(page.locator('tr').filter({ hasText: updatedTitle })).toHaveCount(0);
 });

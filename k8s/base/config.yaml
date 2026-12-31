@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: it-hub-config
+data:
+  DB_NAME: ithub_marocain
+  DB_PORT: "3306"
